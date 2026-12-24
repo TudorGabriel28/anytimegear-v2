@@ -1,6 +1,6 @@
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
 .fields, .model { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.triple { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 16px; align-items: end; }
+.triple { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 16px; align-items: start; }
 .set { border: 0; border-top: var(--stroke) solid var(--ink); margin: 8px 0 0; padding: 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .set legend { float: left; width: 100%; padding-top: 12px; font-weight: 700; font-size: var(--text-20); }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px 12px; width: 100%; align-items: start; }

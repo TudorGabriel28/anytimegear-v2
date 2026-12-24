@@ -1,0 +1,28 @@
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
+.fields, .model { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.triple { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 16px; align-items: end; }
+.set { border: 0; border-top: var(--stroke) solid var(--ink); margin: 8px 0 0; padding: 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.set legend { float: left; width: 100%; padding-top: 12px; font-weight: 700; font-size: var(--text-20); }
+.spec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; width: 100%; align-items: start; }
+.remove { grid-column: 1 / -1; justify-self: start; min-height: 44px; background: none; border: 0; padding: 0; text-decoration: underline; font-size: var(--text-14); }
+.note { font-size: var(--text-14); color: var(--ink-soft); }
+.stage { position: relative; height: min(360px, 80vw); background: var(--floor); border-radius: var(--radius); overflow: hidden; }
+.canvas { position: absolute !important; inset: 0; }
+.colors { display: flex; flex-wrap: wrap; gap: 24px; }
+.color { width: 96px; height: 48px; padding: 4px; background: var(--paper); border: 1px solid #8a9d9b; border-radius: var(--radius); cursor: pointer; }
+.shapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; width: 100%; }
+.shape {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; text-align: center; cursor: pointer;
+  font-size: var(--text-13); line-height: 1.2; background: var(--paper); border: 1px solid var(--rule); border-bottom: var(--stroke) solid transparent; border-radius: var(--radius);
+}
+.shape input { position: absolute; opacity: 0; }
+.shape:has(input:checked) { border-color: var(--ink); border-bottom-color: var(--floor); background: #e4ecea; font-weight: 700; }
+.shape:has(input:focus-visible) { outline: 3px solid var(--line-blue); outline-offset: 2px; }
+.picture { display: block; width: 64px; height: 64px; }
+.submit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-top: 1px solid var(--rule); padding-top: 20px; }
+.submit .error { width: 100%; }
+.error { color: var(--danger); font-weight: 650; }
+@media (min-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+  .submit { grid-column: 1 / -1; }
+}

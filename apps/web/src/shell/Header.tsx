@@ -14,10 +14,11 @@ function useAccountLinks() {
   const logout = useLogout()
   const navigate = useNavigate()
   const toast = useToast()
-  const signOut = () => logout.mutate(undefined, {
-    onSuccess: () => navigate('/'),
-    onError: (e) => toast(e.message, { tone: 'error' }),
-  })
+  // Leave first: a guarded page would otherwise redirect to sign-in as soon as the session ends.
+  const signOut = async () => {
+    await navigate('/')
+    logout.mutate(undefined, { onError: (e) => toast(e.message, { tone: 'error' }) })
+  }
   const links = user
     ? [{ to: '/rentals', label: 'My rentals' }, ...(user.role === 'staff' ? [{ to: '/staff', label: 'Staff desk' }] : [])]
     : []
@@ -52,7 +53,7 @@ function AccountMenu() {
       {open && (
         <ul role="list" className={s.menu}>
           {links.map((l) => <li key={l.to}><Link to={l.to} onClick={() => setOpen(false)}>{l.label}</Link></li>)}
-          <li><button type="button" onClick={() => { setOpen(false); signOut() }}>Sign out</button></li>
+          <li><button type="button" onClick={() => { setOpen(false); void signOut() }}>Sign out</button></li>
         </ul>
       )}
     </div>
@@ -85,7 +86,7 @@ function MobileMenu() {
           <ul role="list">
             {links.map((l) => <li key={l.to}><Link to={l.to} onClick={close}>{l.label}</Link></li>)}
             {user
-              ? <li><button type="button" onClick={() => { close(); signOut() }}>Sign out</button></li>
+              ? <li><button type="button" onClick={() => { close(); void signOut() }}>Sign out</button></li>
               : <li><Link to="/sign-in" onClick={close}>Sign in</Link></li>}
             <li><Link to="/about" onClick={close}>About</Link></li>
           </ul>

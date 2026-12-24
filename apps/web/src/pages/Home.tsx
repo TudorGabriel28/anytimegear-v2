@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProper
 import { Link, useNavigate } from 'react-router'
 import { useCategories, useProducts } from '../api/queries.ts'
 import { useBag } from '../bag/bag.ts'
+import { useI18n } from '../i18n/index.tsx'
 import { GearThumb, HallScene, type HallArea, type HallSceneItem } from '../gear3d/index.tsx'
 import { carrySearch, withParams } from '../search/params.ts'
 import { SearchBar, type SearchValues } from '../search/SearchBar.tsx'
@@ -23,22 +24,10 @@ const MARKINGS: Record<CategoryTree['line'], string> = {
   red: 'M400 100m-90 0a90 90 0 1 0 180 0a90 90 0 1 0-180 0M400-10v220',
 }
 
-const FAQ = [
-  ['How long can I rent for?', 'Up to 60 days in one go. Both the first and the last day count, so Friday to Sunday is three days.'],
-  ['When do I pay?', 'At pickup. Reserving online holds the gear for your dates and takes no payment.'],
-  ['What if something gets damaged?', 'If gear comes back damaged or not at all, you may be charged up to its replacement value. The value is shown on every product page before you reserve.'],
-  ['Can I cancel?', 'Yes, free of charge any time before the start day. Open My rentals and choose Cancel rental.'],
-  ['What if I bring it back late?', 'Late gear stays booked out to you and can leave the next person without it. Return it as soon as you can; your rental shows as overdue until it is marked returned.'],
-] as const
-
-const STEPS = [
-  ['Pick your dates', 'Search with the days you need and see how many of each item are free.'],
-  ['Reserve gear', 'Put what you need in one bag for one set of dates, then reserve it.'],
-  ['Pick up and return', 'Pay when you collect it on the start day. Bring it back by the end day.'],
-] as const
-
 /** The part of the hero that the headline and the search bar leave free for gear. */
 function useFreeArea() {
+  // Translated text wraps differently, so the free area is measured again on a switch.
+  const { lang } = useI18n()
   const hero = useRef<HTMLElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLDivElement>(null)
@@ -73,21 +62,24 @@ function useFreeArea() {
     const observer = new ResizeObserver(measure)
     for (const el of [root, copy, bar]) observer.observe(el)
     void document.fonts.ready.then(measure)
-    return () => { live = false; observer.disconnect() }
-  }, [])
+    // Romanian letters come from a second font file, fetched only once they are on the page.
+    document.fonts.addEventListener('loadingdone', measure)
+    return () => { live = false; observer.disconnect(); document.fonts.removeEventListener('loadingdone', measure) }
+  }, [lang])
 
   return { hero, text, search, area }
 }
 
 function Hero({ categories, products }: { categories: CategoryTree[]; products: ProductView[] }) {
+  const { t, l } = useI18n()
   const navigate = useNavigate()
   const bag = useBag()
   const free = useFreeArea()
 
   const items = useMemo<HallSceneItem[]>(() => categories.slice(0, 5).flatMap((c) => {
     const p = products.find((x) => x.category.id === c.id)
-    return p ? [{ slug: c.slug, name: c.name, line: c.line, shape: p.shape, colors: p.colors }] : []
-  }), [categories, products])
+    return p ? [{ slug: c.slug, name: l(c.name), line: c.line, shape: p.shape, colors: p.colors }] : []
+  }), [categories, products, l])
   const openCategory = useCallback((slug: string) => { void navigate(`/gear?category=${slug}`) }, [navigate])
 
   const search = ({ period, quantity, q }: SearchValues) => {
@@ -100,8 +92,8 @@ function Hero({ categories, products }: { categories: CategoryTree[]; products: 
       <HallScene className={s.scene} items={items} onSelect={openCategory} area={free.area} />
       <div className={`wrap ${s.heroInner}`}>
         <div ref={free.text} className={s.heroText}>
-          <h1 id="hero-title">Gear for the days you need it</h1>
-          <p>Rent sports equipment by the day. Check what is free, reserve it here and pay when you pick it up.</p>
+          <h1 id="hero-title">{t.shop.home.heroTitle}</h1>
+          <p>{t.shop.home.heroText}</p>
         </div>
         <div ref={free.search}>
           <SearchBar initial={{ period: bag.period, quantity: 1, q: '' }} onSearch={search} variant="floor" />
@@ -112,9 +104,10 @@ function Hero({ categories, products }: { categories: CategoryTree[]; products: 
 }
 
 function Lanes({ categories, products }: { categories: CategoryTree[]; products: ProductView[] }) {
+  const { t, l } = useI18n()
   return (
     <section className={`on-floor ${s.lanes}`} aria-labelledby="lanes-title">
-      <h2 id="lanes-title" className={`wrap ${s.lanesTitle}`}>Choose your ground</h2>
+      <h2 id="lanes-title" className={`wrap ${s.lanesTitle}`}>{t.shop.home.lanesTitle}</h2>
       <ul role="list">
         {categories.map((c) => {
           const sample = products.filter((p) => p.category.id === c.id).at(-1)
@@ -125,10 +118,10 @@ function Lanes({ categories, products }: { categories: CategoryTree[]; products:
               </svg>
               <div className={`wrap ${s.laneInner}`}>
                 <div className={s.laneText}>
-                  <h3><Link to={`/gear?category=${c.slug}`}>{c.name}<ArrowIcon /></Link></h3>
+                  <h3><Link to={`/gear?category=${c.slug}`}>{l(c.name)}<ArrowIcon /></Link></h3>
                   <ul role="list" className={s.subs}>
                     {c.subcategories.map((sub) => (
-                      <li key={sub.id}><Link to={`/gear?category=${c.slug}&subcategory=${sub.slug}`}>{sub.name}</Link></li>
+                      <li key={sub.id}><Link to={`/gear?category=${c.slug}&subcategory=${sub.slug}`}>{l(sub.name)}</Link></li>
                     ))}
                   </ul>
                 </div>
@@ -145,6 +138,7 @@ function Lanes({ categories, products }: { categories: CategoryTree[]; products:
 }
 
 export default function Home() {
+  const { t } = useI18n()
   useDocumentTitle()
   const categories = useCategories()
   const products = useProducts({ sort: 'popular' })
@@ -160,8 +154,8 @@ export default function Home() {
 
       <section className={`wrap ${s.section}`} aria-labelledby="popular-title">
         <div className={s.sectionHead}>
-          <h2 id="popular-title">Popular right now</h2>
-          <LinkButton to="/gear" variant="secondary">See all gear</LinkButton>
+          <h2 id="popular-title">{t.shop.home.popular}</h2>
+          <LinkButton to="/gear" variant="secondary">{t.shop.home.seeAll}</LinkButton>
         </div>
         {products.error
           ? <ErrorState error={products.error} onRetry={() => void products.refetch()} />
@@ -176,18 +170,18 @@ export default function Home() {
 
       <section className={s.how} aria-labelledby="how-title">
         <div className="wrap">
-          <h2 id="how-title">How renting works</h2>
+          <h2 id="how-title">{t.shop.home.howTitle}</h2>
           <ol className={s.steps}>
-            {STEPS.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
+            {t.shop.home.steps.map(({ title, text }, i) => <li key={i}><h3>{title}</h3><p>{text}</p></li>)}
           </ol>
         </div>
       </section>
 
       <section className={`wrap ${s.section} ${s.faq}`} aria-labelledby="faq-title">
-        <h2 id="faq-title">Questions before you book</h2>
+        <h2 id="faq-title">{t.shop.home.faqTitle}</h2>
         <div>
-          {FAQ.map(([q, a]) => (
-            <details key={q}>
+          {t.shop.home.faq.map(({ q, a }, i) => (
+            <details key={i}>
               <summary>{q}</summary>
               <p>{a}</p>
             </details>

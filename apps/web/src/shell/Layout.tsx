@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router'
 import { isLocalMode } from '../api/index.ts'
+import { useI18n } from '../i18n/index.tsx'
 import { CloseIcon } from '../ui/icons.tsx'
 import { ToastProvider } from '../ui/Toast.tsx'
 import { Footer } from './Footer.tsx'
@@ -10,6 +11,7 @@ import s from './Layout.module.css'
 const NOTICE = 'anytimegear.notice.dismissed'
 
 function DemoNotice() {
+  const { t } = useI18n()
   const [hidden, setHidden] = useState(() => {
     try { return localStorage.getItem(NOTICE) === '1' } catch { return false }
   })
@@ -19,14 +21,15 @@ function DemoNotice() {
     try { localStorage.setItem(NOTICE, '1') } catch { /* stays dismissed for this visit */ }
   }
   return (
-    <aside className={s.notice} aria-label="About this demo">
-      <p>Demo shop: everything you do is saved in this browser only.</p>
-      <button type="button" onClick={dismiss} aria-label="Dismiss demo notice"><CloseIcon width={16} height={16} /></button>
+    <aside className={s.notice} aria-label={t.shop.demo.noticeLabel}>
+      <p>{t.shop.demo.notice}</p>
+      <button type="button" onClick={dismiss} aria-label={t.shop.demo.dismiss}><CloseIcon width={16} height={16} /></button>
     </aside>
   )
 }
 
 export function Layout() {
+  const { t } = useI18n()
   const { pathname } = useLocation()
   const navigation = useNavigation()
   const main = useRef<HTMLElement>(null)
@@ -43,10 +46,10 @@ export function Layout() {
   return (
     <ToastProvider>
       <div className={s.shell}>
-        <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Skip to content</a>
+        <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>{t.shop.header.skip}</a>
         {isLocalMode && <DemoNotice />}
         <Header />
-        {navigation.state !== 'idle' && <div className={s.progress} role="progressbar" aria-label="Loading page" />}
+        {navigation.state !== 'idle' && <div className={s.progress} role="progressbar" aria-label={t.shop.header.loadingPage} />}
         <main id="main" ref={main} tabIndex={-1} className={s.main}>
           <Outlet />
         </main>

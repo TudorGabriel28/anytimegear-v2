@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import * as THREE from 'three'
+import { useI18n } from '../../i18n/index.tsx'
 import type { GearStageProps } from '../index.tsx'
 import { hasWebGL, useOnScreen, useReducedMotion } from '../env.ts'
 import { CourtFallback } from '../fallback.tsx'
@@ -9,7 +10,7 @@ import { arc, floorMesh, paintLine, segment } from '../scene/courtLines.ts'
 import { frame, direction, vertices } from '../scene/framing.ts'
 import { ENVIRONMENT_INTENSITY, configure, environment, lamps } from '../scene/lighting.ts'
 import { contactShadow } from '../scene/shadow.ts'
-import { FLOOR, LINE_HEX, SHAPE_NAME } from '../theme.ts'
+import { FLOOR, LINE_HEX } from '../theme.ts'
 
 interface Motion { yaw: number; target: number; tilt: number; idle: boolean; invalidate: () => void }
 
@@ -112,6 +113,7 @@ function Turntable({ shape, main, accent, line, motion, spin }: {
 }
 
 export default function GearStage({ shape, colors, line, className }: GearStageProps) {
+  const { t } = useI18n()
   const host = useRef<HTMLDivElement>(null)
   const visible = useOnScreen(host)
   const reduced = useReducedMotion()
@@ -155,7 +157,7 @@ export default function GearStage({ shape, colors, line, className }: GearStageP
       style={{ width: '100%', height: '100%', background: FLOOR, touchAction: 'pan-y', cursor: 'grab', userSelect: 'none', overflow: 'hidden' }}
       tabIndex={0}
       role="application"
-      aria-label={`3D view of the ${SHAPE_NAME[shape]}. Drag or use the arrow keys to rotate.`}
+      aria-label={t.shop.stage.label(t.common.shapes[shape])}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

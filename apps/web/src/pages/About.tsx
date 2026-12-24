@@ -1,9 +1,12 @@
+import { useI18n } from '../i18n/index.tsx'
 import { LinkButton } from '../ui/Button.tsx'
 import { useDocumentTitle } from '../ui/useDocumentTitle.ts'
 import s from './About.module.css'
 
 export default function About() {
-  useDocumentTitle('About')
+  const { t } = useI18n()
+  const words = t.shop.about
+  useDocumentTitle(t.common.about)
   return (
     <>
       <header className={`on-floor ${s.head}`}>
@@ -14,30 +17,27 @@ export default function About() {
           <path d="M250 410c40-120 180-60 360-200" stroke="var(--line-red)" />
         </svg>
         <div className={`wrap ${s.headInner}`}>
-          <h1>Borrow it, use it, bring it back</h1>
-          <p>Most sports gear spends the year in a cupboard. AnytimeGear rents it to you for the days you will actually use it.</p>
+          <h1>{words.title}</h1>
+          <p>{words.lede}</p>
         </div>
       </header>
 
       <div className={`wrap ${s.body}`}>
         <section aria-labelledby="what">
-          <h2 id="what">What we rent</h2>
-          <p>Balls and rackets, skis and snowboards, kayaks and boards, tents and backpacks, bikes and skateboards. Each product page lists its specs, its daily rate and how many are free on every date.</p>
+          <h2 id="what">{words.whatTitle}</h2>
+          <p>{words.whatBody}</p>
         </section>
         <section aria-labelledby="fair">
-          <h2 id="fair">What you can expect</h2>
+          <h2 id="fair">{words.expectTitle}</h2>
           <ul>
-            <li>The price is the daily rate times the days, counting both the first and the last day.</li>
-            <li>No online payment. You pay when you pick the gear up.</li>
-            <li>Cancelling is free before the start day.</li>
-            <li>The replacement value of every item is visible before you reserve it.</li>
+            {words.expect.map((item, i) => <li key={i}>{item}</li>)}
           </ul>
         </section>
         <section aria-labelledby="ask">
-          <h2 id="ask">What we ask of you</h2>
-          <p>Bring the gear back by the end day, reasonably clean and in the state you got it. Tell us about any damage, so the next person does not find it first.</p>
+          <h2 id="ask">{words.askTitle}</h2>
+          <p>{words.askBody}</p>
         </section>
-        <div><LinkButton to="/gear">Browse gear</LinkButton></div>
+        <div><LinkButton to="/gear">{t.common.browseGear}</LinkButton></div>
       </div>
     </>
   )

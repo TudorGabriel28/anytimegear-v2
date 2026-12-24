@@ -2,15 +2,14 @@ import { localToday, type OrderPhase, type StaffOrderView } from '@anytimegear/c
 import { Fragment, useState } from 'react'
 import { useReturnOrder, useStaffOrders } from '../../api/queries.ts'
 import { GearThumb } from '../../gear3d/index.tsx'
+import { useI18n } from '../../i18n/index.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { cx } from '../../ui/cx.ts'
 import { Input } from '../../ui/Field.tsx'
-import { formatDate, formatDays, formatMoney, formatPeriod } from '../../ui/format.ts'
 import { PageTitle } from '../../ui/PageTitle.tsx'
 import { EmptyState, ErrorState, Skeleton } from '../../ui/States.tsx'
 import { useToast } from '../../ui/Toast.tsx'
 import { ConfirmDialog } from '../account/ConfirmDialog.tsx'
-import { PHASE_LABEL } from '../account/orders.ts'
 import { customerName, searchOrders, sortOrders, type PhaseFilter, type Sort, type SortKey } from './orderTable.ts'
 import { SortHeader } from './SortHeader.tsx'
 import s from './Staff.module.css'
@@ -24,19 +23,21 @@ const units = (o: StaffOrderView) => o.lines.reduce((n, l) => n + l.quantity, 0)
 function Urgent({ title, empty, orders, late, onReturn }: {
   title: string; empty: string; orders: StaffOrderView[]; late?: boolean; onReturn: (o: StaffOrderView) => void
 }) {
+  const { t, f } = useI18n()
+  const words = t.staff.orders
   return (
     <section className={cx(late && orders.length > 0 && s.overdue)} aria-label={title}>
-      <h2>{title} ({orders.length})</h2>
+      <h2>{words.urgentHeading(title, orders.length)}</h2>
       {orders.length === 0 ? <p className={s.none}>{empty}</p> : (
         <ul role="list">
           {orders.map((o) => (
             <li key={o.id}>
               <p>
                 <strong>{o.reference}, {customerName(o)}</strong>
-                <span>{late ? `Due ${formatDate(o.end)}. ` : ''}{units(o)} {units(o) === 1 ? 'item' : 'items'}. <a href={`tel:${o.customer.phone}`}>{o.customer.phone}</a></span>
+                <span>{late && <>{words.due(f.date(o.end))} </>}{words.items(units(o))} <a href={`tel:${o.customer.phone}`}>{o.customer.phone}</a></span>
               </p>
-              <Button size="sm" variant="secondary" onClick={() => onReturn(o)}>
-                Mark returned<span className="sr-only"> {o.reference}</span>
+              <Button size="sm" variant="secondary" aria-label={words.markReturnedLabel(o.reference)} onClick={() => onReturn(o)}>
+                {words.markReturned}
               </Button>
             </li>
           ))}
@@ -47,6 +48,8 @@ function Urgent({ title, empty, orders, late, onReturn }: {
 }
 
 function Rows({ order, onReturn }: { order: StaffOrderView; onReturn: (o: StaffOrderView) => void }) {
+  const { t: i18n, f, l } = useI18n()
+  const words = i18n.staff.orders
   const [open, setOpen] = useState(false)
   const detail = `lines-${order.id}`
   const late = order.phase === 'overdue' && t.lateRow
@@ -54,20 +57,20 @@ function Rows({ order, onReturn }: { order: StaffOrderView; onReturn: (o: StaffO
     <Fragment>
       <tr role="row" className={cx(late)}>
         <th role="rowheader" scope="row" className={t.main}>
-          <button type="button" className={t.link} aria-expanded={open} aria-controls={open ? detail : undefined} onClick={() => setOpen((v) => !v)}>
-            {order.reference}<span aria-hidden="true">{open ? '−' : '+'}</span><span className="sr-only">, show items and contact</span>
+          <button type="button" className={t.link} aria-label={words.detailsLabel(order.reference)} aria-expanded={open} aria-controls={open ? detail : undefined} onClick={() => setOpen((v) => !v)}>
+            {order.reference}<span aria-hidden="true">{open ? '−' : '+'}</span>
           </button>
         </th>
-        <td role="cell" data-label="Customer"><span>{customerName(order)}<span className={t.sub}>{order.customer.email}</span></span></td>
-        <td role="cell" data-label="Starts">{formatDate(order.start)}</td>
-        <td role="cell" data-label="Due back">{formatDate(order.end)}</td>
-        <td role="cell" data-label="Total" className={t.numeric}>{formatMoney(order.total)}</td>
-        <td role="cell" data-label="Status"><span className={cx(s.phase, s[`p-${order.phase}`])}>{PHASE_LABEL[order.phase]}</span></td>
+        <td role="cell" data-label={words.customer}><span>{customerName(order)}<span className={t.sub}>{order.customer.email}</span></span></td>
+        <td role="cell" data-label={words.starts}>{f.date(order.start)}</td>
+        <td role="cell" data-label={words.dueBack}>{f.date(order.end)}</td>
+        <td role="cell" data-label={words.total} className={t.numeric}>{f.money(order.total)}</td>
+        <td role="cell" data-label={words.status}><span className={cx(s.phase, s[`p-${order.phase}`])}>{i18n.account.phase[order.phase]}</span></td>
         <td role="cell">
           {canReturn(order) && (
             <div className={t.actions}>
-              <Button size="sm" variant="secondary" onClick={() => onReturn(order)}>
-                Mark returned<span className="sr-only"> {order.reference}</span>
+              <Button size="sm" variant="secondary" aria-label={words.markReturnedLabel(order.reference)} onClick={() => onReturn(order)}>
+                {words.markReturned}
               </Button>
             </div>
           )}
@@ -77,18 +80,18 @@ function Rows({ order, onReturn }: { order: StaffOrderView; onReturn: (o: StaffO
         <tr role="row" className={t.detail} id={detail}>
           <td role="cell" colSpan={7}>
             <div className={s.details}>
-              <ul role="list" aria-label={`Items in ${order.reference}`}>
+              <ul role="list" aria-label={words.itemsIn(order.reference)}>
                 {order.lines.map((line) => (
                   <li key={line.productId}>
                     <span className={s.thumb}><GearThumb shape={line.shape} colors={line.colors} alt="" /></span>
-                    <span>{line.productName} × {line.quantity}</span>
-                    <span>{formatMoney(line.dailyRate * line.quantity * order.days)}</span>
+                    <span>{l(line.productName)} × {line.quantity}</span>
+                    <span>{f.money(line.dailyRate * line.quantity * order.days)}</span>
                   </li>
                 ))}
               </ul>
               <div className={s.contact}>
-                <p>{formatPeriod(order)}, {formatDays(order.days)}</p>
-                <a href={`mailto:${order.customer.email}?subject=Rental ${order.reference}`}>{order.customer.email}</a>
+                <p>{i18n.account.rentals.periodLine(f.period(order), f.days(order.days))}</p>
+                <a href={`mailto:${order.customer.email}?subject=${encodeURIComponent(words.emailSubject(order.reference))}`}>{order.customer.email}</a>
                 <a href={`tel:${order.customer.phone}`}>{order.customer.phone}</a>
               </div>
             </div>
@@ -103,6 +106,8 @@ export default function Orders() {
   const query = useStaffOrders()
   const giveBack = useReturnOrder()
   const toast = useToast()
+  const { t: i18n, l, lang } = useI18n()
+  const words = i18n.staff.orders
   const [text, setText] = useState('')
   const [phase, setPhase] = useState<PhaseFilter>('all')
   const [sort, setSort] = useState<Sort>({ key: 'phase', dir: 'asc' })
@@ -111,16 +116,16 @@ export default function Orders() {
   const all = query.data ?? []
   const today = localToday()
   const found = searchOrders(all, text)
-  const rows = sortOrders(phase === 'all' ? found : found.filter((o) => o.phase === phase), sort)
-  const overdue = sortOrders(all.filter((o) => o.phase === 'overdue'), { key: 'end', dir: 'asc' })
-  const dueToday = sortOrders(all.filter((o) => o.phase === 'active' && o.end === today), { key: 'customer', dir: 'asc' })
+  const rows = sortOrders(phase === 'all' ? found : found.filter((o) => o.phase === phase), sort, lang)
+  const overdue = sortOrders(all.filter((o) => o.phase === 'overdue'), { key: 'end', dir: 'asc' }, lang)
+  const dueToday = sortOrders(all.filter((o) => o.phase === 'active' && o.end === today), { key: 'customer', dir: 'asc' }, lang)
 
   const close = () => { setTarget(null); giveBack.reset() }
   const confirm = () => {
     if (!target) return
     giveBack.mutate(target.id, {
       onSuccess: () => {
-        toast(`${target.reference} marked returned.`)
+        toast(words.returned(target.reference))
         close()
         document.getElementById('main')?.focus({ preventScroll: true })
       },
@@ -131,45 +136,45 @@ export default function Orders() {
 
   return (
     <div className="wrap page">
-      <PageTitle title="Orders" />
+      <PageTitle title={words.title} />
       <StaffNav />
       {!query.data ? (
         query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} />
           : <div className={s.loading} aria-busy="true"><Skeleton height={120} /><Skeleton height={320} /></div>
       ) : all.length === 0 ? (
-        <EmptyState title="No orders yet">Reservations appear here as soon as customers make them.</EmptyState>
+        <EmptyState title={words.emptyTitle}>{words.emptyBody}</EmptyState>
       ) : (
         <>
           <div className={s.urgent}>
-            <Urgent title="Overdue" late empty="Nothing is late." orders={overdue} onReturn={setTarget} />
-            <Urgent title="Due back today" empty="Nothing more is due today." orders={dueToday} onReturn={setTarget} />
+            <Urgent title={words.overdue} late empty={words.nothingLate} orders={overdue} onReturn={setTarget} />
+            <Urgent title={words.dueToday} empty={words.nothingDue} orders={dueToday} onReturn={setTarget} />
           </div>
           <div className={s.toolbar}>
-            <Input label="Search by reference or customer" type="search" fieldClassName={s.search} value={text} onChange={(e) => setText(e.target.value)} />
+            <Input label={words.search} type="search" fieldClassName={s.search} value={text} onChange={(e) => setText(e.target.value)} />
           </div>
-          <div className={s.filters} role="group" aria-label="Filter by status">
+          <div className={s.filters} role="group" aria-label={words.filterLabel}>
             {(['all', ...PHASES] as PhaseFilter[]).map((p) => (
               <button key={p} type="button" className={s.filter} aria-pressed={phase === p} onClick={() => setPhase(p)}>
-                {p === 'all' ? 'All' : PHASE_LABEL[p]}
+                {words.filter[p]}
                 <span>{p === 'all' ? found.length : found.filter((o) => o.phase === p).length}</span>
               </button>
             ))}
           </div>
-          <p className={s.count} role="status">{rows.length === 1 ? '1 order' : `${rows.length} orders`}</p>
+          <p className={s.count} role="status">{words.count(rows.length)}</p>
           {rows.length === 0 ? (
-            <EmptyState title="No orders match" action={<Button variant="secondary" onClick={() => { setText(''); setPhase('all') }}>Show all orders</Button>} />
+            <EmptyState title={words.noMatch} action={<Button variant="secondary" onClick={() => { setText(''); setPhase('all') }}>{words.showAll}</Button>} />
           ) : (
             <div className={t.box}>
-              <table role="table" className={t.table} aria-label="Orders">
+              <table role="table" className={t.table} aria-label={words.title}>
                 <thead role="rowgroup">
                   <tr role="row">
-                    {header('reference', 'Reference')}
-                    {header('customer', 'Customer')}
-                    {header('start', 'Starts')}
-                    {header('end', 'Due back')}
-                    {header('total', 'Total', true)}
-                    {header('phase', 'Status')}
-                    <th role="columnheader" scope="col"><span className="sr-only">Actions</span></th>
+                    {header('reference', words.reference)}
+                    {header('customer', words.customer)}
+                    {header('start', words.starts)}
+                    {header('end', words.dueBack)}
+                    {header('total', words.total, true)}
+                    {header('phase', words.status)}
+                    <th role="columnheader" scope="col"><span className="sr-only">{i18n.staff.actions}</span></th>
                   </tr>
                 </thead>
                 <tbody role="rowgroup">{rows.map((o) => <Rows key={o.id} order={o} onReturn={setTarget} />)}</tbody>
@@ -178,12 +183,12 @@ export default function Orders() {
           )}
         </>
       )}
-      <ConfirmDialog open={target != null} title="Mark as returned?" confirmLabel="Mark returned" cancelLabel="Not yet" tone="primary"
+      <ConfirmDialog open={target != null} title={words.confirmTitle} confirmLabel={words.markReturned} cancelLabel={words.notYet} tone="primary"
         busy={giveBack.isPending} error={giveBack.error} onConfirm={confirm} onClose={close}>
         {target && (
           <>
-            <p>Check everything in {target.reference} from {customerName(target)} is back:</p>
-            <ul>{target.lines.map((l) => <li key={l.productId}>{l.productName} × {l.quantity}</li>)}</ul>
+            <p>{words.confirmBody(target.reference, customerName(target))}</p>
+            <ul>{target.lines.map((line) => <li key={line.productId}>{l(line.productName)} × {line.quantity}</li>)}</ul>
           </>
         )}
       </ConfirmDialog>

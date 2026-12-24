@@ -1,6 +1,9 @@
-/** Turns typed dollars ("1,234.5", "$12") into integer cents using digits only, so no float rounding. */
+/**
+ * Turns typed dollars ("1,234.5", "$12", or "24,50" as written in Romanian) into integer cents using digits only,
+ * so no float rounding. Three digits after a comma are thousands; one or two are cents, in either language.
+ */
 export function parseDollars(text: string): number | null {
-  const match = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d*)(?:\.(\d{0,2}))?$/.exec(text.trim())
+  const match = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d*)(?:[.,](\d{0,2}))?$/.exec(text.trim())
   if (!match) return null
   const [, whole = '', fraction = ''] = match
   if (!whole && !fraction) return null

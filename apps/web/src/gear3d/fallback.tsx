@@ -1,5 +1,6 @@
 /** Flat SVG stand-ins for browsers without WebGL, and while nothing 3D can be shown. */
 import type { LineColor, ModelShape } from '@anytimegear/core'
+import { useI18n } from '../i18n/index.tsx'
 import { FLOOR, LINE_HEX } from './theme.ts'
 
 const ART: Record<ModelShape, string> = {
@@ -36,6 +37,7 @@ export function ThumbFallback({ shape, colors, alt }: { shape: ModelShape; color
 }
 
 export function CourtFallback({ line, shape }: { line?: LineColor; shape?: ModelShape }) {
+  const { t } = useI18n()
   return (
     <div style={{ width: '100%', height: '100%', background: FLOOR, position: 'relative', overflow: 'hidden' }} aria-hidden={!shape}>
       <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} fill="none" strokeWidth="6" aria-hidden="true">
@@ -56,7 +58,7 @@ export function CourtFallback({ line, shape }: { line?: LineColor; shape?: Model
         )}
       </svg>
       {shape && (
-        <svg viewBox="0 0 100 100" style={{ position: 'absolute', inset: '12%', width: '76%', height: '76%' }} role="img" aria-label={shape}>
+        <svg viewBox="0 0 100 100" style={{ position: 'absolute', inset: '12%', width: '76%', height: '76%' }} role="img" aria-label={t.common.shapes[shape]}>
           <path d={ART[shape]} fill="none" stroke="#F3F6F5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}

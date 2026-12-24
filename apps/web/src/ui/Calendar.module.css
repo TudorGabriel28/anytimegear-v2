@@ -6,6 +6,8 @@
 .months { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 12px; align-items: start; }
 .month { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .month caption { font-weight: 700; padding-bottom: 8px; }
+/* Romanian writes months and weekdays in lower case; as headings they start with a capital. */
+.month caption::first-letter, .month th::first-letter { text-transform: uppercase; }
 .month th { font-size: var(--text-13); font-weight: 600; color: var(--ink-soft); padding-bottom: 4px; }
 .month td { padding: 1px 0; }
 .day {

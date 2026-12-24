@@ -108,7 +108,7 @@ function Hall({ items, onSelect, area, label, animate, pointer }: {
     return () => { scene.remove(group, sun.target); sun.shadow.dispose(); scene.environment = null; env.dispose() }
   }, [gl, scene, invalidate])
 
-  useEffect(() => { pointer.current.wake = invalidate; invalidate() }, [pointer, invalidate, places, hovered, animate])
+  useEffect(() => { pointer.current.wake = invalidate; invalidate() }, [pointer, invalidate, places, hovered, animate, items])
 
   useEffect(() => {
     gl.domElement.style.cursor = hovered === null ? '' : 'pointer'
@@ -163,7 +163,8 @@ function Hall({ items, onSelect, area, label, animate, pointer }: {
         const top = new THREE.Vector3(g.centre.x, g.extent.y + 0.14, g.centre.z).multiplyScalar(place.scale).add(place.position).project(camera)
         const x = THREE.MathUtils.clamp((top.x * 0.5 + 0.5) * size.width, el.offsetWidth / 2 + 8, size.width - el.offsetWidth / 2 - 8)
         const y = Math.max((-top.y * 0.5 + 0.5) * size.height, el.offsetHeight + 8)
-        el.textContent = g.item.name
+        // From the current items: the built gear is kept when only the names change language.
+        el.textContent = items[hovered!]?.name ?? ''
         el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`
         el.style.opacity = '1'
       } else el.style.opacity = '0'

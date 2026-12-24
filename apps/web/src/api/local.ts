@@ -4,8 +4,8 @@ import {
 } from '@anytimegear/core'
 import { queryClient } from './queries.ts'
 
-const DB_KEY = 'anytimegear.db.v1'
-const SESSION_KEY = 'anytimegear.session.v1'
+const DB_KEY = 'anytimegear.db.v2'
+const SESSION_KEY = 'anytimegear.session.v2'
 const DEMO_PASSWORD = 'Demo-pass1'
 const ITERATIONS = 100_000
 
@@ -52,7 +52,7 @@ function readSnapshot(raw: string): Snapshot | null {
   try {
     const data = JSON.parse(raw) as Partial<Snapshot> | null
     const tables = [data?.users, data?.categories, data?.subcategories, data?.products, data?.orders]
-    const sound = data?.version === 1
+    const sound = data?.version === 2
       && tables.every((t) => Array.isArray(t) && t.every((row) => typeof (row as { id?: unknown } | null)?.id === 'string'))
       && data.users!.length > 0
     return sound ? (data as Snapshot) : null
@@ -118,7 +118,7 @@ export function createLocalApi(): GearApi {
     } catch (error) {
       if (error instanceof GearError) throw error
       console.error(error)
-      throw new GearError('internal', 'Something went wrong in the demo shop. Reload the page and try again.')
+      throw new GearError('internal', { key: 'demoInternal' })
     }
   }
 

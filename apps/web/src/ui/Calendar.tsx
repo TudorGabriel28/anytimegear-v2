@@ -1,7 +1,7 @@
 import { addDays, daysInclusive, localToday, type Period } from '@anytimegear/core'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useI18n } from '../i18n/index.tsx'
 import { cx } from './cx.ts'
-import { formatDateLong, formatMonth } from './format.ts'
 import { ChevronLeftIcon, ChevronRightIcon } from './icons.tsx'
 import s from './Calendar.module.css'
 
@@ -29,6 +29,9 @@ export interface CalendarProps {
 
 /** Two months side by side (one on narrow containers) with range selection and arrow-key movement. */
 export function Calendar({ value, onChange, month: controlled, onMonthChange, dayInfo, autoFocus }: CalendarProps) {
+  const { t, f } = useI18n()
+  // 4 January 2027 is a Monday: the headings come from Intl, Monday first.
+  const weekdays = Array.from({ length: 7 }, (_, i) => f.weekday(addDays('2027-01-04', i)))
   const today = localToday()
   const last = addDays(today, MAX_DAYS_AHEAD)
   const [own, setOwn] = useState(() => monthStart(value?.start ?? today))
@@ -87,9 +90,9 @@ export function Calendar({ value, onChange, month: controlled, onMonthChange, da
     while (cells.length % 7) cells.push(null)
     return (
       <table className={s.month} role="grid">
-        <caption>{formatMonth(first)}</caption>
+        <caption>{f.month(first)}</caption>
         <thead>
-          <tr>{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => <th key={d} scope="col">{d}</th>)}</tr>
+          <tr>{weekdays.map((d, i) => <th key={i} scope="col">{d}</th>)}</tr>
         </thead>
         <tbody>
           {Array.from({ length: cells.length / 7 }, (_, w) => (
@@ -108,7 +111,7 @@ export function Calendar({ value, onChange, month: controlled, onMonthChange, da
                       disabled={off}
                       tabIndex={date === tabDate ? 0 : -1}
                       aria-pressed={inRange}
-                      aria-label={`${formatDateLong(date)}${info ? `, ${info.label}` : ''}`}
+                      aria-label={info ? `${f.dateLong(date)}, ${info.label}` : f.dateLong(date)}
                       onClick={() => pick(date)}
                       onPointerEnter={() => setHover(date)}
                       onFocus={() => setHover(date)}
@@ -129,9 +132,9 @@ export function Calendar({ value, onChange, month: controlled, onMonthChange, da
   return (
     <div className={s.calendar} ref={root}>
       <div className={s.nav}>
-        <button type="button" onClick={() => setMonth(addMonths(month, -1))} disabled={month <= monthStart(today)} aria-label="Previous month"><ChevronLeftIcon /></button>
-        <p aria-live="polite">{pending ? 'Now pick the last day (same day for a one-day rental)' : 'Pick the first day'}</p>
-        <button type="button" onClick={() => setMonth(addMonths(month, 1))} disabled={second >= monthStart(last)} aria-label="Next month"><ChevronRightIcon /></button>
+        <button type="button" onClick={() => setMonth(addMonths(month, -1))} disabled={month <= monthStart(today)} aria-label={t.common.previousMonth}><ChevronLeftIcon /></button>
+        <p aria-live="polite">{pending ? t.common.pickLastDay : t.common.pickFirstDay}</p>
+        <button type="button" onClick={() => setMonth(addMonths(month, 1))} disabled={second >= monthStart(last)} aria-label={t.common.nextMonth}><ChevronRightIcon /></button>
       </div>
       <div className={s.months} onKeyDown={onKeyDown}>
         {renderMonth(month)}

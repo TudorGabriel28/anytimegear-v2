@@ -1,9 +1,11 @@
 import { Link } from 'react-router'
 import { useCategories } from '../api/queries.ts'
+import { useI18n } from '../i18n/index.tsx'
 import { lineVar } from '../ui/format.ts'
 import s from './Footer.module.css'
 
 export function Footer() {
+  const { t, l } = useI18n()
   const categories = useCategories().data ?? []
   return (
     <footer className={`on-floor ${s.footer}`}>
@@ -18,21 +20,21 @@ export function Footer() {
       <div className={`wrap ${s.inner}`}>
         <div className={s.brand}>
           <p className={s.wordmark}>AnytimeGear</p>
-          <p>Sports gear by the day. Reserve online, pay when you pick it up.</p>
+          <p>{t.shop.footer.blurb}</p>
         </div>
-        <nav aria-label="Gear">
+        <nav aria-label={t.shop.footer.gearNav}>
           <ul role="list">
             {categories.map((c) => (
-              <li key={c.id}><Link to={`/gear?category=${c.slug}`}><span style={{ background: lineVar(c.line) }} aria-hidden="true" />{c.name}</Link></li>
+              <li key={c.id}><Link to={`/gear?category=${c.slug}`}><span style={{ background: lineVar(c.line) }} aria-hidden="true" />{l(c.name)}</Link></li>
             ))}
           </ul>
         </nav>
-        <nav aria-label="Shop">
+        <nav aria-label={t.shop.footer.shopNav}>
           <ul role="list">
-            <li><Link to="/gear">All gear</Link></li>
-            <li><Link to="/bag">Your bag</Link></li>
-            <li><Link to="/rentals">My rentals</Link></li>
-            <li><Link to="/about">About</Link></li>
+            <li><Link to="/gear">{t.common.allGear}</Link></li>
+            <li><Link to="/bag">{t.shop.bag.title}</Link></li>
+            <li><Link to="/rentals">{t.common.myRentals}</Link></li>
+            <li><Link to="/about">{t.common.about}</Link></li>
           </ul>
         </nav>
       </div>

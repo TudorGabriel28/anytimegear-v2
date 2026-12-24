@@ -1,12 +1,8 @@
 import type { Period, ProductQuery, ProductSort } from '@anytimegear/core'
 import { validPeriod } from '../bag/bag.ts'
 
-export const SORTS: { value: ProductSort; label: string }[] = [
-  { value: 'popular', label: 'Most popular' },
-  { value: 'newest', label: 'Newest' },
-  { value: 'price-asc', label: 'Price: low to high' },
-  { value: 'price-desc', label: 'Price: high to low' },
-]
+/** Labels are in the dictionary: `t.shop.gear.sort`. */
+export const SORTS: ProductSort[] = ['popular', 'newest', 'price-asc', 'price-desc']
 
 const positive = (value: string | null): number | undefined => {
   const n = value ? Number(value) : NaN
@@ -23,7 +19,7 @@ export interface SearchState {
 export function readSearch(params: URLSearchParams): SearchState {
   const period = validPeriod(params.get('start'), params.get('end'))
   const quantity = Math.min(99, Math.max(1, Math.floor(positive(params.get('quantity')) ?? 1)))
-  const sort = SORTS.find((s) => s.value === params.get('sort'))?.value
+  const sort = SORTS.find((s) => s === params.get('sort'))
   const min = positive(params.get('minRate'))
   const max = positive(params.get('maxRate'))
   const brands = params.getAll('brand')

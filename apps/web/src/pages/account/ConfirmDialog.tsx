@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Button } from '../../ui/Button.tsx'
 import { Dialog } from '../../ui/Dialog.tsx'
 import s from './ConfirmDialog.module.css'
+import { useErrorText } from './form.tsx'
 
 export interface ConfirmDialogProps {
   open: boolean
@@ -17,6 +18,7 @@ export interface ConfirmDialogProps {
 }
 
 export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel, tone = 'danger', busy, error, onConfirm, onClose }: ConfirmDialogProps) {
+  const errorText = useErrorText()
   return (
     <Dialog open={open} onClose={onClose} title={title} footer={<>
       <Button variant="secondary" onClick={onClose}>{cancelLabel}</Button>
@@ -24,7 +26,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel
     </>}>
       <div className={s.body}>
         {children}
-        {error && <p className={s.error} role="alert">{error.message}</p>}
+        {error && <p className={s.error} role="alert">{errorText(error)}</p>}
       </div>
     </Dialog>
   )

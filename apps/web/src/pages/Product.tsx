@@ -3,12 +3,13 @@ import { useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useAvailability, useProduct, useProducts } from '../api/queries.ts'
 import { bagActions, useBag, validPeriod } from '../bag/bag.ts'
+import { useI18n } from '../i18n/index.tsx'
 import { GearStage } from '../gear3d/index.tsx'
 import { withParams } from '../search/params.ts'
 import { Button, LinkButton } from '../ui/Button.tsx'
 import { addMonths, Calendar, type DayInfo } from '../ui/Calendar.tsx'
 import { DateRangePicker } from '../ui/DateRangePicker.tsx'
-import { formatDays, formatMoney, formatPeriod, periodDays } from '../ui/format.ts'
+import { periodDays } from '../ui/format.ts'
 import { LineTag } from '../ui/LineTag.tsx'
 import { ProductCard } from '../ui/ProductCard.tsx'
 import { QuantityStepper } from '../ui/QuantityStepper.tsx'
@@ -18,6 +19,7 @@ import { useDocumentTitle } from '../ui/useDocumentTitle.ts'
 import s from './Product.module.css'
 
 function AvailabilityCalendar({ product, period, onChange }: { product: ProductView; period: Period | null; onChange: (p: Period) => void }) {
+  const { t } = useI18n()
   const today = localToday()
   const [month, setMonth] = useState(() => `${(period?.start ?? today).slice(0, 7)}-01`)
   // Follow a period picked elsewhere to its month.
@@ -34,18 +36,22 @@ function AvailabilityCalendar({ product, period, onChange }: { product: ProductV
   const dayInfo = (date: string): DayInfo | undefined => {
     const n = free.get(date)
     if (n === undefined) return undefined
-    return n === 0 ? { text: 'none', label: 'none free', soldOut: true } : { text: `${n} free`, label: `${n} free` }
+    const words = t.shop.product
+    return n === 0
+      ? { text: words.dayNone, label: words.dayNoneLabel, soldOut: true }
+      : { text: words.dayFree(n), label: words.dayFreeLabel(n) }
   }
 
   return (
     <>
-      {availability.error && <ErrorState error={availability.error} onRetry={() => void availability.refetch()} title="Availability did not load" />}
+      {availability.error && <ErrorState error={availability.error} onRetry={() => void availability.refetch()} title={t.shop.product.calendarError} />}
       <Calendar value={period} onChange={onChange} month={month} onMonthChange={setMonth} dayInfo={dayInfo} />
     </>
   )
 }
 
 function Similar({ product }: { product: ProductView }) {
+  const { t } = useI18n()
   const list = useProducts({ category: product.category.slug })
   const sameSub = (p: ProductView) => Number(p.subcategory.id === product.subcategory.id)
   const items = (list.data?.items ?? [])
@@ -55,13 +61,14 @@ function Similar({ product }: { product: ProductView }) {
   if (!items.length) return null
   return (
     <section aria-labelledby="similar" className={s.block}>
-      <h2 id="similar">Similar gear</h2>
+      <h2 id="similar">{t.shop.product.similar}</h2>
       <div className={s.similar}>{items.map((p) => <ProductCard key={p.id} product={p} />)}</div>
     </section>
   )
 }
 
 function Details({ product, period, setPeriod }: { product: ProductView; period: Period | null; setPeriod: (p: Period | null) => void }) {
+  const { t, f, l } = useI18n()
   const toast = useToast()
   const bag = useBag()
   const [params] = useSearchParams()
@@ -89,51 +96,51 @@ function Details({ product, period, setPeriod }: { product: ProductView; period:
     const next = Math.min(max, inBag + quantity)
     bagActions.setPeriod(period)
     bagActions.setLine({ productId: product.id, slug: product.slug, quantity: next })
-    toast(`${product.name} added. ${next} in your bag.`, { action: <Link to="/bag">View bag</Link> })
+    toast(t.shop.product.added(l(product.name), next), { action: <Link to="/bag">{t.shop.product.viewBag}</Link> })
   }
 
   const addButton = (
     <Button block onClick={add} disabled={soldOut || full}>
-      {soldOut ? 'Not available' : full ? 'All free units are in your bag' : 'Add to bag'}
+      {soldOut ? t.shop.product.notAvailable : full ? t.shop.product.allInBag : t.shop.product.addToBag}
     </Button>
   )
 
   return (
     <>
       <div className={s.buy}>
-        <LineTag line={product.category.line} name={`${product.category.name}: ${product.subcategory.name}`} />
-        <h1>{product.name}</h1>
+        <LineTag line={product.category.line} name={t.shop.product.categoryPath(l(product.category.name), l(product.subcategory.name))} />
+        <h1>{l(product.name)}</h1>
         <p className={s.brand}>{product.brand}</p>
-        <p className={s.rate}><strong>{formatMoney(product.dailyRate)}</strong> per day</p>
-        <p>{product.description}</p>
+        <p className={s.rate}><strong>{f.money(product.dailyRate)}</strong> {t.common.perDay}</p>
+        <p>{l(product.description)}</p>
         <div className={s.form}>
-          <DateRangePicker ref={picker} value={period} onChange={(p) => { setDateError(false); setPeriod(p) }} error={dateError && !period ? 'Choose your dates first.' : undefined} />
+          <DateRangePicker ref={picker} value={period} onChange={(p) => { setDateError(false); setPeriod(p) }} error={dateError && !period ? t.shop.product.chooseDatesFirst : undefined} />
           <QuantityStepper value={quantity} onChange={setWanted} max={Math.max(1, max)} disabled={soldOut} />
           <p className={s.stock} aria-live="polite">
             {!period
-              ? `We have ${product.capacity} of these. Pick dates to see how many are free.`
+              ? t.shop.product.weHave(product.capacity)
               : soldOut
-                ? <span className={s.none}>Nothing free for these dates. Try other days on the calendar below.</span>
-                : `${product.available} free for these dates`}
+                ? <span className={s.none}>{t.shop.product.nothingFree}</span>
+                : t.shop.product.freeForDates(product.available)}
           </p>
           {period && !soldOut && (
             <div className={s.total} aria-live="polite">
-              <span>{formatDays(days)} × {formatMoney(product.dailyRate)}{quantity > 1 && ` × ${quantity}`}</span>
-              <strong>{formatMoney(total)}</strong>
+              <span>{t.shop.product.sum(f.days(days), f.money(product.dailyRate), quantity)}</span>
+              <strong>{f.money(total)}</strong>
             </div>
           )}
           {addButton}
           {bag.lines.length > 0 && period && bag.period && !sameDates && (
-            <p className={s.note}>Your bag has one set of dates. Adding this changes them from {formatPeriod(bag.period)}.</p>
+            <p className={s.note}>{t.shop.product.oneSetOfDates(f.period(bag.period))}</p>
           )}
-          <p className={s.note}>You pay at pickup. Free to cancel before the start day.</p>
+          <p className={s.note}>{t.shop.product.payAtPickup}</p>
         </div>
       </div>
 
       <div className={s.sticky}>
         <p>
-          <strong>{period && !soldOut ? formatMoney(total) : formatMoney(product.dailyRate)}</strong>
-          <span>{period ? (soldOut ? 'per day' : `for ${formatDays(days)}`) : 'per day'}</span>
+          <strong>{f.money(period && !soldOut ? total : product.dailyRate)}</strong>
+          <span>{period && !soldOut ? t.shop.product.forDays(f.days(days)) : t.common.perDay}</span>
         </p>
         {addButton}
       </div>
@@ -142,13 +149,14 @@ function Details({ product, period, setPeriod }: { product: ProductView; period:
 }
 
 export default function Product() {
+  const { t, f, l } = useI18n()
   const { slug = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const bag = useBag()
   const period = validPeriod(params.get('start'), params.get('end')) ?? bag.period
   const query = useProduct(slug, period ?? undefined)
   const product = query.data
-  useDocumentTitle(product?.name ?? 'Gear')
+  useDocumentTitle(product ? l(product.name) : t.shop.gear.documentTitle)
 
   const setPeriod = (p: Period | null) => {
     // Clearing has to drop the bag's dates too, or they would reappear here.
@@ -162,7 +170,7 @@ export default function Product() {
       return (
         <div className="wrap page">
           {query.error instanceof GearError && query.error.code === 'not_found'
-            ? <EmptyState title="We do not have that item" action={<LinkButton to="/gear">Browse all gear</LinkButton>}>It may have been taken off the shelf.</EmptyState>
+            ? <EmptyState title={t.shop.product.notFoundTitle} action={<LinkButton to="/gear">{t.shop.product.browseAll}</LinkButton>}>{t.shop.product.notFoundBody}</EmptyState>
             : <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
         </div>
       )
@@ -172,10 +180,10 @@ export default function Product() {
 
   return (
     <div className={`wrap page ${s.page}`}>
-      <nav aria-label="Breadcrumb" className={s.crumbs}>
-        <Link to="/gear">All gear</Link><span aria-hidden="true">/</span>
-        <Link to={`/gear?category=${product.category.slug}`}>{product.category.name}</Link><span aria-hidden="true">/</span>
-        <Link to={`/gear?category=${product.category.slug}&subcategory=${product.subcategory.slug}`}>{product.subcategory.name}</Link>
+      <nav aria-label={t.shop.product.breadcrumb} className={s.crumbs}>
+        <Link to="/gear">{t.common.allGear}</Link><span aria-hidden="true">/</span>
+        <Link to={`/gear?category=${product.category.slug}`}>{l(product.category.name)}</Link><span aria-hidden="true">/</span>
+        <Link to={`/gear?category=${product.category.slug}&subcategory=${product.subcategory.slug}`}>{l(product.subcategory.name)}</Link>
       </nav>
       <div className={s.top}>
         <div className={`on-floor ${s.stage}`}>
@@ -185,8 +193,8 @@ export default function Product() {
       </div>
 
       <section aria-labelledby="availability" className={s.block}>
-        <h2 id="availability">When it is free</h2>
-        <p className={s.lede}>Each day shows how many are free. Pick a first and last day to set your rental.</p>
+        <h2 id="availability">{t.shop.product.calendarTitle}</h2>
+        <p className={s.lede}>{t.shop.product.calendarLede}</p>
         <div className={s.calendar}>
           <AvailabilityCalendar key={product.id} product={product} period={period} onChange={setPeriod} />
         </div>
@@ -194,15 +202,15 @@ export default function Product() {
 
       <div className={`${s.block} ${s.facts}`}>
         <section aria-labelledby="specs">
-          <h2 id="specs">Specs</h2>
+          <h2 id="specs">{t.shop.product.specs}</h2>
           <dl>
-            {product.specs.map((spec) => <div key={spec.label}><dt>{spec.label}</dt><dd>{spec.value}</dd></div>)}
+            {product.specs.map((spec, i) => <div key={i}><dt>{l(spec.label)}</dt><dd>{l(spec.value)}</dd></div>)}
           </dl>
         </section>
         <section aria-labelledby="value" className={s.value}>
-          <h2 id="value">Replacement value</h2>
-          <p className={s.amount}>{formatMoney(product.replacementValue)}</p>
-          <p>This is the most you could be charged for each unit that does not come back or is damaged beyond repair. Normal wear costs nothing.</p>
+          <h2 id="value">{t.shop.product.replacementValue}</h2>
+          <p className={s.amount}>{f.money(product.replacementValue)}</p>
+          <p>{t.shop.product.replacementBody}</p>
         </section>
       </div>
 

@@ -1,8 +1,11 @@
-import { registerSchema, type OrderPhase } from '@anytimegear/core'
+import { registerSchema, type OrderPhase, type StaffOrderView } from '@anytimegear/core'
 import { describe, expect, it } from 'vitest'
 import { groupOrders, timeline } from '../account/orders.ts'
 import { PASSWORD_RULES } from '../account/password.ts'
 import { dollarsText, parseDollars, parseWhole } from './money.ts'
+import { searchOrders, sortOrders } from './orderTable.ts'
+import { canCopyEnglish, copyEnglish, emptyDraft, readDraft } from './productDraft.ts'
+import { matchesProduct } from './productSearch.ts'
 
 describe('parseDollars', () => {
   it('converts to cents without float error', () => {
@@ -13,7 +16,12 @@ describe('parseDollars', () => {
     expect(parseDollars(' 12 ')).toBe(1200)
   })
   it('rejects anything else', () => {
-    for (const bad of ['', '.', '-1', '1.234', 'abc', '1,23', '1e3']) expect(parseDollars(bad), bad).toBeNull()
+    for (const bad of ['', '.', '-1', '1.234', 'abc', '1,2,3', '1.234,50', '1e3']) expect(parseDollars(bad), bad).toBeNull()
+  })
+  it('accepts a decimal comma as written in Romanian', () => {
+    expect(parseDollars('24,50')).toBe(2450)
+    expect(parseDollars('24,5')).toBe(2450)
+    expect(parseDollars('1,234')).toBe(123400)
   })
   it('round-trips', () => {
     for (const cents of [0, 5, 100, 1999, 123450]) expect(parseDollars(dollarsText(cents))).toBe(cents)
@@ -50,5 +58,37 @@ describe('password rules', () => {
     for (const p of ['', 'short1!', 'alllower1!', 'ALLUPPER1!', 'NoNumber!!', 'NoSymbol12', 'Good-pass1', `Aa1!${'x'.repeat(200)}`]) {
       expect(PASSWORD_RULES.every((r) => r.met(p)), p).toBe(registerSchema.shape.password.safeParse(p).success)
     }
+  })
+})
+
+describe('staff search', () => {
+  const bike = {
+    name: { en: 'City bike', ro: 'Bicicletă de oraș' }, brand: 'Trek',
+    subcategory: { id: 's', slug: 'bikes', categoryId: 'c', name: { en: 'Bikes', ro: 'Biciclete' } },
+  }
+  it('matches products in both languages, ignoring diacritics', () => {
+    for (const q of ['', 'city', 'bicicleta oras', 'ORAȘ trek', 'biciclete']) expect(matchesProduct(bike, q), q).toBe(true)
+    expect(matchesProduct(bike, 'kayak')).toBe(false)
+  })
+  it('matches and sorts customers ignoring diacritics', () => {
+    const order = (reference: string, firstName: string) =>
+      ({ reference, customer: { id: '', email: '', firstName, lastName: 'X', phone: '' } }) as StaffOrderView
+    const orders = [order('AG-2', 'Ștefan'), order('AG-1', 'Sorin')]
+    expect(searchOrders(orders, 'stefan')).toEqual([orders[0]])
+    expect(sortOrders(orders, { key: 'customer', dir: 'asc' }, 'ro').map((o) => o.reference)).toEqual(['AG-1', 'AG-2'])
+  })
+})
+
+describe('bilingual product draft', () => {
+  const draft = { ...emptyDraft(), name: { en: 'Kayak', ro: '' }, description: { en: 'Stable', ro: 'Stabil' } }
+  it('reports each missing language by path', () => {
+    expect(readDraft(draft).errors['name.ro']).toEqual(expect.objectContaining({ key: 'productName.ro' }))
+    expect(readDraft(draft).errors['name.en']).toBeUndefined()
+  })
+  it('copies English into blank Romanian fields only', () => {
+    expect(canCopyEnglish(draft)).toBe(true)
+    const copied = copyEnglish(draft)
+    expect([copied.name.ro, copied.description.ro]).toEqual(['Kayak', 'Stabil'])
+    expect(canCopyEnglish(copied)).toBe(false)
   })
 })

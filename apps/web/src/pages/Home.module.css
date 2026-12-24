@@ -11,6 +11,8 @@
 .heroInner form { pointer-events: auto; }
 .heroText { display: flex; flex-direction: column; gap: 20px; }
 .heroText h1 { font-size: clamp(48px, 6.3vw, min(116px, 13vh)); line-height: 0.95; font-stretch: 136%; max-width: 8.6em; }
+/* "Echipament" is wider than the English measure; it still breaks into three lines. */
+.heroText h1:lang(ro) { max-width: 9.2em; }
 .heroText p { font-size: var(--text-20); max-width: 36ch; line-height: 1.45; }
 @media (max-width: 699px) {
   .hero::after { background: linear-gradient(180deg, rgb(10 70 68 / 0.95) 0%, rgb(10 70 68 / 0.88) 30%, rgb(14 94 91 / 0) 44%); }
@@ -44,7 +46,12 @@
   .lane:nth-child(even) .laneThumb { order: -1; }
   .lane:nth-child(even) .marking { right: auto; left: 0; transform: scaleX(-1); }
 }
-@media (max-width: 599px) { .laneText h3 { font-stretch: 112%; } }
+@media (min-width: 600px) and (max-width: 1199px) { .laneText h3 { font-size: clamp(2.5rem, 6vw, 4.5rem); } }
+/* Long category names ("Drumeție") have to fit beside the picture on a narrow phone. */
+@media (max-width: 599px) {
+  .laneInner { grid-template-columns: minmax(0, 1fr) clamp(88px, 24vw, 160px); gap: 12px; }
+  .laneText h3 { font-size: clamp(2rem, 9vw, 3rem); font-stretch: 100%; }
+}
 
 .section { padding-block: var(--section); }
 .sectionHead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 32px; }

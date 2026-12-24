@@ -1,17 +1,19 @@
+import { useI18n } from '../i18n/index.tsx'
 import { LinkButton } from '../ui/Button.tsx'
 import { EmptyState } from '../ui/States.tsx'
 import { useDocumentTitle } from '../ui/useDocumentTitle.ts'
 
 export default function NotFound() {
-  useDocumentTitle('Page not found')
+  const { t } = useI18n()
+  useDocumentTitle(t.shop.notFound.documentTitle)
   return (
     <div className="wrap page">
-      <h1 style={{ marginBottom: 32 }}>Out of bounds</h1>
-      <EmptyState title="There is no page at this address" action={<>
-        <LinkButton to="/">Go to the home page</LinkButton>
-        <LinkButton to="/gear" variant="secondary">Browse gear</LinkButton>
+      <h1 style={{ marginBottom: 32 }}>{t.shop.notFound.heading}</h1>
+      <EmptyState title={t.shop.notFound.title} action={<>
+        <LinkButton to="/">{t.common.goHome}</LinkButton>
+        <LinkButton to="/gear" variant="secondary">{t.common.browseGear}</LinkButton>
       </>}>
-        Check the link, or start again from the home page.
+        {t.shop.notFound.body}
       </EmptyState>
     </div>
   )

@@ -1,15 +1,14 @@
-import { MODEL_SHAPES, type CategoryTree, type ProductInput } from '@anytimegear/core'
+import { LANGUAGES, MODEL_SHAPES, type CategoryTree, type Localized, type ProductInput } from '@anytimegear/core'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useBlocker } from 'react-router'
 import { GearStage, GearThumb } from '../../gear3d/index.tsx'
+import { useI18n } from '../../i18n/index.tsx'
 import { Button, LinkButton } from '../../ui/Button.tsx'
 import { Field, Input, Select, Textarea } from '../../ui/Field.tsx'
 import { ConfirmDialog } from '../account/ConfirmDialog.tsx'
-import { fieldsOf, useFocusInvalid } from '../account/form.tsx'
-import { readDraft, type ProductDraft, type SpecDraft } from './productDraft.ts'
+import { fieldsOf, useErrorText, useFocusInvalid } from '../account/form.tsx'
+import { canCopyEnglish, copyEnglish, readDraft, type DraftError, type ProductDraft, type SpecDraft } from './productDraft.ts'
 import s from './ProductForm.module.css'
-
-const SHAPE_LABEL = (shape: string) => shape.replaceAll('-', ' ').replace(/^./, (c) => c.toUpperCase())
 
 /** Colour inputs fire on every drag step; the 3D renders wait until it settles. */
 function useSettled<T>(value: T, ms: number): T {
@@ -33,9 +32,12 @@ export interface ProductFormProps {
 }
 
 export function ProductForm({ initial, categories, submitLabel, busy, error, save, onSaved }: ProductFormProps) {
+  const { t, m, l } = useI18n()
+  const words = t.staff.form
+  const errorText = useErrorText()
   const [draft, setDraft] = useState(initial)
   const [start] = useState(() => JSON.stringify(initial))
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors] = useState<Record<string, DraftError>>({})
   const form = useFocusInvalid(errors)
   const saved = useRef(false)
   const nextKey = useRef(initial.specs.length)
@@ -53,17 +55,42 @@ export function ProductForm({ initial, categories, submitLabel, busy, error, sav
   const colors = useSettled(draft.colors.join(' '), 250).split(' ') as [string, string]
   const line = categories.find((c) => c.subcategories.some((sub) => sub.id === draft.subcategoryId))?.line ?? 'yellow'
 
+  const clear = (...paths: string[]) => setErrors((all) => Object.fromEntries(Object.entries(all).filter(([path]) => !paths.includes(path))))
+  const message = (path: string) => {
+    const found = errors[path]
+    return found && ('own' in found ? words[found.own] : m(found))
+  }
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }))
-    setErrors(({ [key]: _, ...rest }) => rest)
+    clear(key)
   }
-  const bind = (key: 'name' | 'brand' | 'description' | 'dailyRate' | 'replacementValue' | 'capacity') => ({
+  const bind = (key: 'brand' | 'dailyRate' | 'replacementValue' | 'capacity') => ({
     name: key,
     value: draft[key],
-    error: errors[key],
+    error: message(key),
     onChange: (e: { target: { value: string } }) => set(key, e.target.value),
   })
-  const editSpecs = (specs: SpecDraft[]) => { set('specs', specs); setErrors((all) => Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('specs')))) }
+  /** The English and Romanian controls of one text, side by side when there is room. */
+  const bilingual = (path: string, label: string, value: Localized, change: (next: Localized) => void, Control: typeof Input | typeof Textarea = Input) => (
+    <div className={s.pair}>
+      {LANGUAGES.map((language) => (
+        <Control key={language} label={words.fieldIn[language](label)} lang={language} name={`${path}.${language}`} autoComplete="off"
+          value={value[language]} error={message(`${path}.${language}`)}
+          onChange={(e: { target: { value: string } }) => { change({ ...value, [language]: e.target.value }); clear(`${path}.${language}`) }} />
+      ))}
+    </div>
+  )
+  const editSpec = (key: number, part: Partial<SpecDraft>) =>
+    setDraft((d) => ({ ...d, specs: d.specs.map((spec) => (spec.key === key ? { ...spec, ...part } : spec)) }))
+  /** Adding or removing a row renumbers the paths, so row errors are dropped. */
+  const setSpecs = (specs: SpecDraft[]) => {
+    setDraft((d) => ({ ...d, specs }))
+    setErrors((all) => Object.fromEntries(Object.entries(all).filter(([path]) => !path.startsWith('specs'))))
+  }
+  const fill = () => {
+    setDraft(copyEnglish)
+    setErrors((all) => Object.fromEntries(Object.entries(all).filter(([path]) => !path.endsWith('.ro'))))
+  }
   const setColor = (i: 0 | 1, value: string) => set('colors', i === 0 ? [value, draft.colors[1]] : [draft.colors[0], value])
 
   const submit = async (event: FormEvent) => {
@@ -86,41 +113,40 @@ export function ProductForm({ initial, categories, submitLabel, busy, error, sav
   return (
     <form ref={form} className={s.layout} onSubmit={(e) => void submit(e)} noValidate>
       <div className={s.fields}>
-        <Input label="Name" autoComplete="off" {...bind('name')} />
-        <Input label="Brand" autoComplete="off" {...bind('brand')} />
-        <Textarea label="Description" {...bind('description')} />
+        {bilingual('name', words.name, draft.name, (name) => setDraft((d) => ({ ...d, name })))}
+        <Input label={words.brand} autoComplete="off" {...bind('brand')} />
+        {bilingual('description', words.description, draft.description, (description) => setDraft((d) => ({ ...d, description })), Textarea)}
+        {canCopyEnglish(draft) && <Button size="sm" variant="secondary" className={s.copy} onClick={fill}>{words.copyEnglish}</Button>}
         <div className={s.triple}>
-          <Input label="Daily rate, dollars" inputMode="decimal" autoComplete="off" {...bind('dailyRate')} />
-          <Input label="Replacement value, dollars" inputMode="decimal" autoComplete="off" {...bind('replacementValue')} />
-          <Input label="Units owned" inputMode="numeric" autoComplete="off" {...bind('capacity')} />
+          <Input label={words.dailyRate} inputMode="decimal" autoComplete="off" {...bind('dailyRate')} />
+          <Input label={words.replacementValue} inputMode="decimal" autoComplete="off" {...bind('replacementValue')} />
+          <Input label={words.unitsOwned} inputMode="numeric" autoComplete="off" {...bind('capacity')} />
         </div>
-        <Select label="Subcategory" value={draft.subcategoryId} error={errors.subcategoryId} onChange={(e) => set('subcategoryId', e.target.value)}>
-          <option value="">Choose one</option>
+        <Select label={words.subcategory} value={draft.subcategoryId} error={message('subcategoryId')} onChange={(e) => set('subcategoryId', e.target.value)}>
+          <option value="">{words.chooseOne}</option>
           {categories.map((c) => (
-            <optgroup key={c.id} label={c.name}>
-              {c.subcategories.map((sub) => <option key={sub.id} value={sub.id}>{sub.name}</option>)}
+            <optgroup key={c.id} label={l(c.name)}>
+              {c.subcategories.map((sub) => <option key={sub.id} value={sub.id}>{l(sub.name)}</option>)}
             </optgroup>
           ))}
         </Select>
 
         <fieldset className={s.set}>
-          <legend>Specs</legend>
-          {draft.specs.length === 0 && <p className={s.note}>No specs yet. Add things like size, weight or capacity.</p>}
-          {draft.specs.map((spec, i) => {
-            const change = (part: Partial<SpecDraft>) => editSpecs(draft.specs.map((other) => (other.key === spec.key ? { ...other, ...part } : other)))
-            return (
-              <div key={spec.key} className={s.spec}>
-                <Input label={`Label ${i + 1}`} value={spec.label} error={errors[`specs.${i}.label`]} onChange={(e) => change({ label: e.target.value })} />
-                <Input label={`Value ${i + 1}`} value={spec.value} error={errors[`specs.${i}.value`]} onChange={(e) => change({ value: e.target.value })} />
-                <button type="button" className={s.remove} onClick={() => editSpecs(draft.specs.filter((other) => other.key !== spec.key))}>
-                  Remove<span className="sr-only"> spec {i + 1}</span>
-                </button>
-              </div>
-            )
-          })}
-          {errors.specs && <p className={s.error}>{errors.specs}</p>}
+          <legend>{words.specs}</legend>
+          {draft.specs.length === 0 && <p className={s.note}>{words.noSpecs}</p>}
+          {draft.specs.map((spec, i) => (
+            <div key={spec.key} className={s.spec}>
+              {bilingual(`specs.${i}.label`, words.specLabel(i + 1), spec.label, (label) => editSpec(spec.key, { label }))}
+              {bilingual(`specs.${i}.value`, words.specValue(i + 1), spec.value, (value) => editSpec(spec.key, { value }))}
+              <button type="button" className={s.remove} aria-label={words.removeSpec(i + 1)}
+                onClick={() => setSpecs(draft.specs.filter((other) => other.key !== spec.key))}>
+                {words.remove}
+              </button>
+            </div>
+          ))}
+          {errors.specs && <p className={s.error}>{message('specs')}</p>}
           <Button size="sm" variant="secondary" disabled={draft.specs.length >= 20}
-            onClick={() => editSpecs([...draft.specs, { key: nextKey.current++, label: '', value: '' }])}>Add spec</Button>
+            onClick={() => setSpecs([...draft.specs, { key: nextKey.current++, label: { en: '', ro: '' }, value: { en: '', ro: '' } }])}>{words.addSpec}</Button>
         </fieldset>
       </div>
 
@@ -129,20 +155,20 @@ export function ProductForm({ initial, categories, submitLabel, busy, error, sav
           <GearStage shape={draft.shape} colors={colors} line={line} className={s.canvas} />
         </div>
         <div className={s.colors}>
-          {(['Main colour', 'Accent colour'] as const).map((label, i) => (
-            <Field key={label} label={label} error={errors[`colors.${i}`]}>
+          {[words.mainColour, words.accentColour].map((label, i) => (
+            <Field key={i} label={label} error={message(`colors.${i}`)}>
               {(a) => <input {...a} type="color" className={s.color} value={draft.colors[i as 0 | 1]} onChange={(e) => setColor(i as 0 | 1, e.target.value)} />}
             </Field>
           ))}
         </div>
         <fieldset className={s.set}>
-          <legend>Model shape</legend>
+          <legend>{words.shape}</legend>
           <div className={s.shapes}>
             {MODEL_SHAPES.map((shape) => (
               <label key={shape} className={s.shape}>
                 <input type="radio" name="shape" value={shape} checked={draft.shape === shape} onChange={() => set('shape', shape)} />
                 <span className={s.picture}><GearThumb shape={shape} colors={colors} alt="" /></span>
-                <span>{SHAPE_LABEL(shape)}</span>
+                <span>{words.shapes[shape]}</span>
               </label>
             ))}
           </div>
@@ -151,15 +177,15 @@ export function ProductForm({ initial, categories, submitLabel, busy, error, sav
 
       <div className={s.submit}>
         {(error || problems > 0) && (
-          <p className={s.error} role="alert">{problems > 0 ? `Fix the ${problems === 1 ? 'marked field' : `${problems} marked fields`} to save.` : error?.message}</p>
+          <p className={s.error} role="alert">{problems > 0 ? words.fix(problems) : errorText(error)}</p>
         )}
         <Button type="submit" loading={busy}>{submitLabel}</Button>
-        <LinkButton variant="secondary" to="/staff/products">Cancel</LinkButton>
+        <LinkButton variant="secondary" to="/staff/products">{words.cancel}</LinkButton>
       </div>
 
-      <ConfirmDialog open={blocker.state === 'blocked'} title="Leave without saving?" confirmLabel="Leave and discard" cancelLabel="Stay here"
+      <ConfirmDialog open={blocker.state === 'blocked'} title={words.leaveTitle} confirmLabel={words.leaveConfirm} cancelLabel={words.stay}
         onConfirm={() => blocker.proceed?.()} onClose={() => blocker.reset?.()}>
-        <p>Your changes to this product are not saved yet.</p>
+        <p>{words.leaveBody}</p>
       </ConfirmDialog>
     </form>
   )

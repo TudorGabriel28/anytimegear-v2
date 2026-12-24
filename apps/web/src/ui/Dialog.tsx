@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useI18n } from '../i18n/index.tsx'
 import { cx } from './cx.ts'
 import { CloseIcon } from './icons.tsx'
 import s from './Dialog.module.css'
@@ -14,6 +15,7 @@ export interface DialogProps {
 }
 
 export function Dialog({ open, onClose, title, children, footer, variant = 'modal' }: DialogProps) {
+  const { t } = useI18n()
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
@@ -35,7 +37,7 @@ export function Dialog({ open, onClose, title, children, footer, variant = 'moda
         <div className={s.inner}>
           <header className={s.header}>
             <h2 id={id}>{title}</h2>
-            <button type="button" className={s.close} onClick={onClose} aria-label="Close"><CloseIcon /></button>
+            <button type="button" className={s.close} onClick={onClose} aria-label={t.common.close}><CloseIcon /></button>
           </header>
           <div className={s.body}>{children}</div>
           {footer && <footer className={s.footer}>{footer}</footer>}

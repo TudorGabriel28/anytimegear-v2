@@ -1,8 +1,9 @@
 import type { Period } from '@anytimegear/core'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useI18n } from '../i18n/index.tsx'
 import { Calendar } from './Calendar.tsx'
 import { cx } from './cx.ts'
-import { formatDays, formatPeriod, periodDays } from './format.ts'
+import { periodDays } from './format.ts'
 import { CalendarIcon } from './icons.tsx'
 import s from './DateRangePicker.module.css'
 import f from './Field.module.css'
@@ -16,7 +17,10 @@ export interface DateRangePickerProps {
   ref?: Ref<HTMLButtonElement>
 }
 
-export function DateRangePicker({ value, onChange, label = 'Dates', error, className, ref }: DateRangePickerProps) {
+export function DateRangePicker({ value, onChange, label, error, className, ref }: DateRangePickerProps) {
+  // `f` is taken by the field styles here.
+  const { t, f: fmt } = useI18n()
+  const name = label ?? t.common.dates
   const [open, setOpen] = useState(false)
   const id = useId()
   const root = useRef<HTMLDivElement>(null)
@@ -51,7 +55,7 @@ export function DateRangePicker({ value, onChange, label = 'Dates', error, class
       onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); close() } }}
       onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}
     >
-      <span className={f.label} id={`${id}-label`}>{label}</span>
+      <span className={f.label} id={`${id}-label`}>{name}</span>
       <button
         type="button"
         id={id}
@@ -70,16 +74,16 @@ export function DateRangePicker({ value, onChange, label = 'Dates', error, class
       >
         <CalendarIcon />
         <span className={value ? undefined : s.placeholder}>
-          {value ? `${formatPeriod(value)} · ${formatDays(periodDays(value))}` : 'Choose dates'}
+          {value ? t.common.periodWithDays(fmt.period(value), fmt.days(periodDays(value))) : t.common.chooseDates}
         </span>
       </button>
       {error && <p className={f.error} id={`${id}-error`}>{error}</p>}
       {open && (
-        <div className={cx(s.popover, 'on-paper')} ref={pop} role="dialog" aria-label={`${label}: calendar`}>
+        <div className={cx(s.popover, 'on-paper')} ref={pop} role="dialog" aria-label={t.common.calendarFor(name)}>
           <Calendar value={value} onChange={(p) => { onChange(p); close() }} autoFocus />
           <div className={s.footer}>
-            {value && <button type="button" onClick={() => { onChange(null); close() }}>Clear dates</button>}
-            <button type="button" onClick={close}>Close</button>
+            {value && <button type="button" onClick={() => { onChange(null); close() }}>{t.common.clearDates}</button>}
+            <button type="button" onClick={close}>{t.common.close}</button>
           </div>
         </div>
       )}

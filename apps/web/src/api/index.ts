@@ -1,9 +1,10 @@
 import type { GearApi } from '@anytimegear/core'
+import { importWithRetry } from '../lazy.ts'
 
 /** The env check is inlined by Vite, so the HTTP build never includes the in-browser implementation. */
 const impl: Promise<GearApi> = import.meta.env.VITE_API_MODE === 'local'
-  ? import('./local.ts').then((m) => m.createLocalApi())
-  : import('./http.ts').then((m) => m.createHttpApi())
+  ? importWithRetry(() => import('./local.ts')).then((m) => m.createLocalApi())
+  : importWithRetry(() => import('./http.ts')).then((m) => m.createHttpApi())
 
 export const api: GearApi = {
   me: async () => (await impl).me(),

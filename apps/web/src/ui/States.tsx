@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { useErrorText, useI18n } from '../i18n/index.tsx'
 import { Button } from './Button.tsx'
 import { cx } from './cx.ts'
 import s from './States.module.css'
@@ -13,12 +14,14 @@ export function EmptyState({ title, children, action }: { title: string; childre
   )
 }
 
-export function ErrorState({ error, onRetry, title = 'That did not load' }: { error: unknown; onRetry?: () => void; title?: string }) {
+export function ErrorState({ error, onRetry, title }: { error: unknown; onRetry?: () => void; title?: string }) {
+  const { t } = useI18n()
+  const errorText = useErrorText()
   return (
     <div className={cx(s.state, s.error)} role="alert">
-      <h2>{title}</h2>
-      <p>{error instanceof Error ? error.message : 'Something went wrong. Try again.'}</p>
-      {onRetry && <div className={s.action}><Button onClick={onRetry}>Try again</Button></div>}
+      <h2>{title ?? t.common.didNotLoad}</h2>
+      <p>{errorText(error)}</p>
+      {onRetry && <div className={s.action}><Button onClick={onRetry}>{t.common.retry}</Button></div>}
     </div>
   )
 }

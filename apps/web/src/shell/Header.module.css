@@ -14,6 +14,21 @@
 .count[data-empty] { background: var(--chalk); color: var(--ink-soft); }
 .bagLabel, .desktopAccount { display: none; }
 .account { position: relative; }
+.languages { display: flex; align-items: stretch; margin-right: 4px; }
+.languages button { min-width: 36px; min-height: 44px; padding: 6px 4px 0; background: none; border: 0; border-bottom: var(--stroke) solid transparent; font-size: var(--text-14); font-weight: 700; color: var(--ink-soft); }
+.languages button:hover { border-bottom-color: var(--rule); }
+.languages button[aria-pressed='true'] { color: var(--ink); border-bottom-color: var(--floor); }
+@media (pointer: coarse), (max-width: 599px) { .languages button { min-width: 44px; } }
+/* Narrow phones: the bag count sits on its icon, and search is reached through the menu's "All gear". */
+@media (max-width: 429px) {
+  .row { gap: 4px; }
+  .actions { gap: 0; }
+  .searchLink { display: none; }
+  .languages { margin-right: 0; }
+  .wordmark { font-stretch: 115%; }
+  .bag { position: relative; }
+  .bag .count { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; font-size: 0.6875rem; }
+}
 .menu { position: absolute; right: 0; top: 100%; min-width: 180px; margin-top: 4px !important; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); }
 .menu a, .menu button { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 16px; background: none; border: 0; text-decoration: none; }
 .menu a:hover, .menu button:hover { background: var(--chalk); }

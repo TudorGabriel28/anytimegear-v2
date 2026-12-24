@@ -142,7 +142,7 @@ const ro: Record<MessageKey, Text> = {
   'email.required': 'Scrie adresa ta de e-mail.',
   'email.tooLong': 'Adresa de e-mail este prea lungă.',
   'email.invalid': 'Scrie o adresă de e-mail de forma nume@exemplu.ro.',
-  'email.taken': 'Există deja un cont cu această adresă de e-mail. Autentifică-te.',
+  'email.taken': 'Există deja un cont cu această adresă de e-mail. Intră în cont.',
   'password.choose': 'Alege o parolă.',
   'password.required': 'Scrie parola.',
   'password.tooShort': (v) => `Folosește cel puțin ${characters.ro(v.min)}.`,
@@ -154,7 +154,7 @@ const ro: Record<MessageKey, Text> = {
   'phone.tooLong': 'Numărul de telefon este prea lung.',
   'phone.invalid': 'Scrie între 7 și 15 cifre, eventual cu + în față.',
 
-  'auth.signIn': 'Autentifică-te ca să continui.',
+  'auth.signIn': 'Intră în cont ca să continui.',
   'auth.staffOnly': 'Doar angajații magazinului pot face asta.',
   'auth.mismatch': 'Adresa de e-mail și parola nu se potrivesc. Verifică-le și încearcă din nou.',
 

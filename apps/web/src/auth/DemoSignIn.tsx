@@ -1,4 +1,5 @@
 import { useNavigate, useSearchParams } from 'react-router'
+import { useErrorText, useI18n } from '../i18n/index.tsx'
 import { useLogin } from '../api/queries.ts'
 import { Button } from '../ui/Button.tsx'
 import { safeNext } from './next.ts'
@@ -6,6 +7,8 @@ import s from './DemoSignIn.module.css'
 
 /** One-click demo accounts. Renders nothing in an HTTP production build. */
 export function DemoSignIn() {
+  const { t } = useI18n()
+  const errorText = useErrorText()
   const login = useLogin()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -19,9 +22,9 @@ export function DemoSignIn() {
 
   return (
     <div className={s.demo}>
-      <Button variant="secondary" onClick={() => go('customer')} loading={login.isPending && login.variables?.email.startsWith('customer')} disabled={login.isPending}>Continue as demo customer</Button>
-      <Button variant="secondary" onClick={() => go('staff')} loading={login.isPending && login.variables?.email.startsWith('staff')} disabled={login.isPending}>Continue as demo staff</Button>
-      {login.error && <p role="alert">{login.error.message}</p>}
+      <Button variant="secondary" onClick={() => go('customer')} loading={login.isPending && login.variables?.email.startsWith('customer')} disabled={login.isPending}>{t.shop.demo.asCustomer}</Button>
+      <Button variant="secondary" onClick={() => go('staff')} loading={login.isPending && login.variables?.email.startsWith('staff')} disabled={login.isPending}>{t.shop.demo.asStaff}</Button>
+      {login.error && <p role="alert">{errorText(login.error)}</p>}
     </div>
   )
 }

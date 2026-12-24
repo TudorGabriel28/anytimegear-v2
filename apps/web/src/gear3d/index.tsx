@@ -2,11 +2,13 @@
 import { Component, Suspense, lazy, type ReactNode } from 'react'
 import type { ModelShape, LineColor } from '@anytimegear/core'
 import { CourtFallback, ThumbFallback } from './fallback.tsx'
-import { FLOOR, SHAPE_NAME } from './theme.ts'
+import { useI18n } from '../i18n/index.tsx'
+import { importWithRetry } from '../lazy.ts'
+import { FLOOR } from './theme.ts'
 
-const LazyThumb = lazy(() => import('./thumb/GearThumb.tsx'))
-const LazyStage = lazy(() => import('./stage/GearStage.tsx'))
-const LazyHall = lazy(() => import('./hall/HallScene.tsx'))
+const LazyThumb = lazy(() => importWithRetry(() => import('./thumb/GearThumb.tsx')))
+const LazyStage = lazy(() => importWithRetry(() => import('./stage/GearStage.tsx')))
+const LazyHall = lazy(() => importWithRetry(() => import('./hall/HallScene.tsx')))
 
 class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false }
@@ -32,9 +34,10 @@ export function GearThumb(props: GearThumbProps) {
 export interface GearStageProps { shape: ModelShape; colors: [string, string]; line: LineColor; className?: string }
 /** Draggable turntable on a hall-floor disc; fills its container. */
 export function GearStage(props: GearStageProps) {
+  const { t } = useI18n()
   return (
     <Boundary fallback={<div className={props.className} style={fill}><CourtFallback line={props.line} shape={props.shape} /></div>}>
-      <Suspense fallback={<div className={props.className} style={{ ...fill, background: FLOOR }} aria-label={SHAPE_NAME[props.shape]} />}>
+      <Suspense fallback={<div className={props.className} style={{ ...fill, background: FLOOR }} aria-label={t.common.shapes[props.shape]} />}>
         <LazyStage {...props} />
       </Suspense>
     </Boundary>

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { api } from '../api/index.ts'
+import { useI18n } from '../i18n/index.tsx'
 import { keys } from '../api/queries.ts'
 import { LinkButton } from '../ui/Button.tsx'
 import { EmptyState, ErrorState, Skeleton } from '../ui/States.tsx'
@@ -14,6 +15,7 @@ export function useSession(): { user: User | null; loading: boolean; error: Erro
 }
 
 export function RequireAuth({ role, children }: { role?: Role; children: ReactNode }) {
+  const { t } = useI18n()
   const { user, loading, error, retry } = useSession()
   const location = useLocation()
   if (loading) return <div className="wrap page"><Skeleton height={48} width={280} /><Skeleton height={240} /></div>
@@ -22,8 +24,8 @@ export function RequireAuth({ role, children }: { role?: Role; children: ReactNo
   if (role && user.role !== role) {
     return (
       <div className="wrap page">
-        <EmptyState title="This page is for staff" action={<LinkButton to="/">Go to the home page</LinkButton>}>
-          You are signed in as {user.email}. Sign out and use a staff account to open it.
+        <EmptyState title={t.shop.staffOnly.title} action={<LinkButton to="/">{t.common.goHome}</LinkButton>}>
+          {t.shop.staffOnly.body(user.email)}
         </EmptyState>
       </div>
     )

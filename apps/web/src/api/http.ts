@@ -12,7 +12,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new GearError('internal', 'We could not reach the shop. Check your connection and try again.')
+    throw new GearError('internal', { key: 'network' })
   }
   if (response.status === 204) return undefined as T
 
@@ -20,8 +20,8 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   if (response.ok && data !== undefined) return data as T
 
   const error = data as Partial<ErrorBody> | undefined
-  if (error?.code && error.message) throw new GearError(error.code, error.message, error.fields)
-  throw new GearError('internal', 'The shop did not answer properly. Try again in a moment.')
+  if (error?.code && error.message) throw GearError.from(error as ErrorBody)
+  throw new GearError('internal', { key: 'internal' })
 }
 
 const withQuery = (path: string, params: URLSearchParams) => (params.size ? `${path}?${params}` : path)

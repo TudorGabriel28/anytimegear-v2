@@ -11,3 +11,5 @@
 .note { color: var(--ink-soft); margin-bottom: 24px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 @media (min-width: 640px) { .facts { grid-template-columns: repeat(3, 1fr); } .facts div { border-bottom: 0; border-right: 1px solid var(--rule); } }
+/* Romanian dates start with a lower-case weekday. */
+.facts dd::first-letter { text-transform: uppercase; }

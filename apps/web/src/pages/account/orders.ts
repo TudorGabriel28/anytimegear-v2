@@ -1,4 +1,4 @@
-import { daysInclusive, type OrderPhase, type OrderView } from '@anytimegear/core'
+import { daysInclusive, type OrderView } from '@anytimegear/core'
 
 export interface OrderGroups<T> { out: T[]; upcoming: T[]; past: T[] }
 
@@ -37,12 +37,4 @@ export function timeline({ phase, start, end }: Dated, today: string): Timeline 
     return { booked: 1, elapsed: at, today: at }
   }
   return { booked: 1, elapsed: phase === 'returned' ? 1 : 0, today: null }
-}
-
-export const PHASE_LABEL: Record<OrderPhase, string> = {
-  upcoming: 'Upcoming',
-  active: 'Out now',
-  overdue: 'Overdue',
-  returned: 'Returned',
-  cancelled: 'Cancelled',
 }

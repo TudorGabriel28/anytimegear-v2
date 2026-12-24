@@ -1,0 +1,12 @@
+.dialog {
+  width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0;
+  border: 0; border-top: var(--stroke) solid var(--floor); border-radius: var(--radius); background: var(--paper); color: var(--ink);
+}
+.dialog::backdrop { background: rgb(10 40 39 / 0.65); }
+.sheet { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(420px, 100vw); border-radius: 0; }
+.inner { display: flex; flex-direction: column; min-height: 100%; max-height: inherit; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--rule); }
+.header h2 { font-size: var(--text-28); }
+.close { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: var(--radius); flex: none; }
+.body { padding: 20px; overflow: auto; flex: 1; }
+.footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--rule); }

@@ -1,0 +1,2 @@
+.tag { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-14); font-weight: 600; }
+.line { width: 28px; height: var(--stroke); flex: none; }

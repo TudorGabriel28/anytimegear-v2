@@ -1,0 +1,31 @@
+:root {
+  --floor: #0E5E5B;
+  --floor-deep: #0A4644;
+  --chalk: #F3F6F5;
+  --paper: #FFFFFF;
+  --ink: #0F1F1E;
+  --ink-soft: #4C605E;
+  --rule: #CBD6D4;
+  --line-yellow: #FFC72E;
+  --line-sky: #7CC8FF;
+  --line-blue: #2C62F0;
+  --line-lime: #B4DB3C;
+  --line-red: #F0472E;
+  --danger: #B3261E;
+
+  --font-display: 'Anybody Variable', 'Arial Black', sans-serif;
+  --font-ui: 'Instrument Sans Variable', system-ui, sans-serif;
+  --text-13: 0.8125rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-20: 1.25rem;
+  --text-28: 1.75rem;
+  --text-44: 2.75rem;
+  --text-hero: clamp(48px, 9vw, 132px);
+
+  --radius: 4px;
+  --stroke: 6px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --page: 1280px;
+  --section: clamp(48px, 8vw, 104px);
+}

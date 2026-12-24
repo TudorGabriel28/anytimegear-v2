@@ -1,0 +1,7 @@
+.stepper {
+  display: inline-grid; grid-template-columns: 44px 44px 44px; align-items: center; width: max-content;
+  border: 1px solid #8a9d9b; border-radius: var(--radius); background: var(--paper); color: var(--ink);
+}
+.stepper button { height: 46px; display: grid; place-items: center; background: none; border: 0; }
+.stepper button:disabled { opacity: 0.3; }
+.stepper output { text-align: center; font-weight: 650; }

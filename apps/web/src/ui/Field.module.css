@@ -1,0 +1,10 @@
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.label { font-size: var(--text-14); font-weight: 650; }
+.control {
+  width: 100%; min-height: 48px; padding: 10px 12px; background: var(--paper); color: var(--ink);
+  border: 1px solid #8a9d9b; border-radius: var(--radius); font-size: var(--text-16);
+}
+textarea.control { resize: vertical; }
+.control[aria-invalid='true'] { border: 2px solid var(--danger); }
+.hint { font-size: var(--text-13); color: var(--ink-soft); }
+.error { font-size: var(--text-14); color: var(--danger); font-weight: 600; }

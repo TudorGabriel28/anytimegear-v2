@@ -1,0 +1,44 @@
+.page { padding-top: 16px; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: var(--text-14); color: var(--ink-soft); margin-bottom: 12px; }
+.crumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
+.stage { position: relative; background: var(--floor); border-radius: var(--radius); height: min(100vw - 32px, 62svh); width: 100%; overflow: hidden; }
+.canvas { position: absolute !important; inset: 0; }
+.buy { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.buy h1 { font-size: clamp(2rem, 4vw, 3.25rem); font-stretch: 120%; overflow-wrap: anywhere; }
+.brand { color: var(--ink-soft); }
+.rate strong { font-size: var(--text-44); font-family: var(--font-display); font-stretch: 115%; }
+.form { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; padding-top: 20px; border-top: var(--stroke) solid var(--ink); }
+.stock { font-size: var(--text-14); color: var(--ink-soft); }
+.none { color: var(--danger); font-weight: 650; }
+.total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.total strong { font-size: var(--text-28); }
+.note { font-size: var(--text-14); color: var(--ink-soft); }
+.sticky {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; display: flex; align-items: center; gap: 16px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 2px solid var(--ink);
+}
+.sticky p { display: flex; flex-direction: column; line-height: 1.2; flex: none; }
+.sticky p strong { font-size: var(--text-20); }
+.sticky p span { font-size: var(--text-13); color: var(--ink-soft); }
+.block { margin-top: var(--section); }
+.block h2 { margin-bottom: 16px; }
+.lede { color: var(--ink-soft); margin-bottom: 20px; }
+.calendar { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: clamp(8px, 2vw, 24px); }
+.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; }
+.facts dl { margin: 0; }
+.facts dl div { display: flex; justify-content: space-between; gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.facts dt { color: var(--ink-soft); }
+.facts dd { margin: 0; font-weight: 650; text-align: right; }
+.value { border-left: var(--stroke) solid var(--line-red); padding-left: 24px; }
+.value p { max-width: 48ch; }
+.value .amount { font-family: var(--font-display); font-weight: 800; font-stretch: 130%; font-size: var(--text-44); margin-bottom: 8px; }
+.similar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 40px 24px; }
+@media (min-width: 900px) {
+  .top { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; }
+  .stage { position: sticky; top: 16px; height: min(46vw, 640px, 82vh); }
+  .sticky { display: none; }
+  .facts { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+}
+/* Room so the fixed reserve bar never covers the end of the page. */
+@media (max-width: 899px) { :global(body):has(.sticky) { padding-bottom: 76px; } }

@@ -1,0 +1,23 @@
+.button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 10px 22px; border: 2px solid transparent; border-radius: var(--radius);
+  font-weight: 650; line-height: 1.2; text-decoration: none; text-align: center; transition: background-color 0.12s, color 0.12s;
+}
+.label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sm { min-height: 44px; padding: 8px 14px; font-size: var(--text-14); }
+.block { display: flex; width: 100%; }
+.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.primary:hover:not(:disabled) { background: var(--floor-deep); border-color: var(--floor-deep); }
+.secondary { background: transparent; border-color: currentColor; }
+.secondary:hover:not(:disabled) { background: rgb(127 150 148 / 0.16); }
+.danger { background: var(--danger); border-color: var(--danger); color: var(--paper); }
+.danger:hover:not(:disabled) { background: #8e1c16; }
+.floor { background: var(--line-yellow); border-color: var(--line-yellow); color: var(--ink); }
+.floor:hover:not(:disabled) { background: #ffd65e; }
+.button:disabled { opacity: 0.55; }
+.button[aria-busy='true'] .label { visibility: hidden; }
+.spinner {
+  position: absolute; width: 20px; height: 20px; border-radius: 50%;
+  border: 3px solid currentColor; border-right-color: transparent; animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

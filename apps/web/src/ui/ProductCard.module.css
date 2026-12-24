@@ -1,0 +1,13 @@
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.media { position: relative; aspect-ratio: 4 / 3; background: #e4ecea; border-radius: var(--radius) var(--radius) 0 0; border-bottom: var(--stroke) solid var(--rule); transition: border-color 0.12s; }
+.thumb { position: absolute; inset: 8%; width: 84%; height: 84%; }
+.card:hover .media, .card:focus-within .media { border-bottom-color: var(--line); }
+.body { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; }
+.brand { font-size: var(--text-14); color: var(--ink-soft); }
+.name { font-size: var(--text-20); font-stretch: 112%; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.name a { text-decoration: none; }
+.name a::after { content: ''; position: absolute; inset: 0; }
+.card:hover .name a { text-decoration: underline; text-decoration-thickness: 2px; }
+.rate strong { font-size: var(--text-20); }
+.meta { font-size: var(--text-14); color: var(--ink-soft); }
+.none { font-size: var(--text-14); color: var(--danger); font-weight: 600; }

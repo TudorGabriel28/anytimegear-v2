@@ -69,18 +69,25 @@ function setup() {
   return rig
 }
 
+/** The shadow can spread past the frame, so it thins out to nothing before it reaches the image edge. */
+function fadeAtEdges(material: THREE.MeshBasicMaterial): void {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      vec2 inset = min(gl_FragCoord.xy, vec2(${SIZE}.0) - gl_FragCoord.xy);
+      gl_FragColor.a *= smoothstep(1.0, ${Math.round(SIZE * 0.11)}.0, inset.x) * smoothstep(1.0, ${Math.round(SIZE * 0.07)}.0, inset.y);`)
+  }
+}
+
 async function draw(shape: ModelShape, colors: [string, string]): Promise<string> {
   const { renderer, scene, camera } = setup()
   const model = buildModel(shape, colors)
   const shadow = contactShadow(model, 0.52)
+  fadeAtEdges(shadow.material as THREE.MeshBasicMaterial)
   scene.add(model, shadow)
   try {
     const view = viewOf(model)
     const points = vertices(model)
-    // Include the footprint so the shadow is not cut off.
-    const bounds = new THREE.Box3().setFromPoints(points)
-    for (const x of [bounds.min.x, bounds.max.x]) for (const z of [bounds.min.z, bounds.max.z]) points.push(new THREE.Vector3(x, 0, z))
-    frame(camera, points, direction(view.azimuth, view.elevation), 1.08)
+    frame(camera, points, direction(view.azimuth, view.elevation), 1.1)
     renderer.render(scene, camera)
     // toBlob snapshots the canvas synchronously, before the drawing buffer can be cleared.
     const blob = await new Promise<Blob>((resolve, reject) =>

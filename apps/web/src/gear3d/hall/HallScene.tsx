@@ -11,7 +11,7 @@ import { ENVIRONMENT_INTENSITY, configure, environment, lamps } from '../scene/l
 import { contactShadow } from '../scene/shadow.ts'
 import { FLOOR, LINE_HEX } from '../theme.ts'
 import { buildCourt } from './court.ts'
-import { CAMERA, layout, type Placement } from './layout.ts'
+import { CAMERA, defaultArea, layout, type Placement } from './layout.ts'
 
 const PAINT = 1.6
 const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t) }
@@ -21,8 +21,8 @@ const settle = (x: number) => { const t = Math.min(1, Math.max(0, x)) - 1; retur
 /** Turns each item most of the way towards the angle it was posed for. */
 const yawOf = (azimuth: number) => -THREE.MathUtils.degToRad(azimuth) * 0.7
 
-function Hall({ items, onSelect, label, animate, pointer }: {
-  items: HallSceneItem[]; onSelect: (slug: string) => void; label: RefObject<HTMLDivElement | null>
+function Hall({ items, onSelect, area, label, animate, pointer }: {
+  items: HallSceneItem[]; onSelect: (slug: string) => void; area: HallSceneProps['area']; label: RefObject<HTMLDivElement | null>
   animate: boolean; pointer: RefObject<{ x: number; y: number; wake: () => void }>
 }) {
   const { gl, scene, camera, size, invalidate } = useThree()
@@ -55,7 +55,10 @@ function Hall({ items, onSelect, label, animate, pointer }: {
     mark.mesh.position.set(foot.x, mark.mesh.position.y, foot.z)
     root.add(mark.mesh)
     const yaw = yawOf(view.azimuth)
-    return { item, root, spin, model, extent, mark, yaw, centre: bounds.getCenter(new THREE.Vector3()) }
+    // A thinned copy of the posed model, for fitting it into its place on screen.
+    const up = new THREE.Vector3(0, 1, 0)
+    const outline = vertices(model, 17).map((p) => p.applyAxisAngle(up, yaw))
+    return { item, root, spin, model, outline, extent, mark, yaw, centre: bounds.getCenter(new THREE.Vector3()) }
     // Items are compared by content so a new array with the same gear does not rebuild it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [key])
@@ -63,11 +66,14 @@ function Hall({ items, onSelect, label, animate, pointer }: {
   useEffect(() => () => gear.forEach((g) => disposeModel(g.root)), [gear])
   useEffect(() => () => { disposeModel(court.floor); court.lines.forEach((l) => disposeModel(l.mesh)) }, [court])
 
+  const free = area ?? defaultArea(size.width, size.height)
+  const { left, top, right, bottom } = free
   const places = useMemo(() => {
     const map: (Placement | undefined)[] = []
-    for (const p of layout(gear.map((g) => g.item.shape), size.width / size.height)) map[p.index] = p
+    const list = gear.map((g) => ({ shape: g.item.shape, outline: g.outline }))
+    for (const p of layout(list, size.width, size.height, { left, top, right, bottom })) map[p.index] = p
     return map
-  }, [gear, size.width, size.height])
+  }, [gear, size.width, size.height, left, top, right, bottom])
 
   // Lights, environment and the shadow-catching plane.
   const catcher = useMemo(() => {
@@ -95,7 +101,7 @@ function Hall({ items, onSelect, label, animate, pointer }: {
     sun.shadow.radius = 7
     sun.shadow.bias = -0.0004
     sun.shadow.normalBias = 0.02
-    Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 2, far: 22 })
+    Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 26 })
     sun.shadow.camera.updateProjectionMatrix()
     scene.add(group, sun.target)
     invalidate()
@@ -184,7 +190,7 @@ function Hall({ items, onSelect, label, animate, pointer }: {
   )
 }
 
-export default function HallScene({ items, onSelect, className }: HallSceneProps) {
+export default function HallScene({ items, onSelect, className, area }: HallSceneProps) {
   const host = useRef<HTMLDivElement>(null)
   const label = useRef<HTMLDivElement>(null)
   const visible = useOnScreen(host, '0px')
@@ -221,7 +227,7 @@ export default function HallScene({ items, onSelect, className }: HallSceneProps
           gl.domElement.addEventListener('webglcontextlost', () => { if (gl.domElement.isConnected) setLost(true) })
         }}
       >
-        <Hall items={items} onSelect={onSelect} label={label} animate={!reduced} pointer={pointer} />
+        <Hall items={items} onSelect={onSelect} area={area} label={label} animate={!reduced} pointer={pointer} />
       </Canvas>
       <div
         ref={label}

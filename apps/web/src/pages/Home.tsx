@@ -1,9 +1,9 @@
 import type { CategoryTree, ProductView } from '@anytimegear/core'
-import { useCallback, useMemo, type CSSProperties } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useCategories, useProducts } from '../api/queries.ts'
 import { useBag } from '../bag/bag.ts'
-import { GearThumb, HallScene, type HallSceneItem } from '../gear3d/index.tsx'
+import { GearThumb, HallScene, type HallArea, type HallSceneItem } from '../gear3d/index.tsx'
 import { carrySearch, withParams } from '../search/params.ts'
 import { SearchBar, type SearchValues } from '../search/SearchBar.tsx'
 import { LinkButton } from '../ui/Button.tsx'
@@ -37,9 +37,52 @@ const STEPS = [
   ['Pick up and return', 'Pay when you collect it on the start day. Bring it back by the end day.'],
 ] as const
 
+/** The part of the hero that the headline and the search bar leave free for gear. */
+function useFreeArea() {
+  const hero = useRef<HTMLElement>(null)
+  const text = useRef<HTMLDivElement>(null)
+  const search = useRef<HTMLDivElement>(null)
+  const [area, setArea] = useState<HallArea>()
+
+  useLayoutEffect(() => {
+    const root = hero.current, copy = text.current, bar = search.current
+    if (!root || !copy || !bar) return
+    let live = true
+    const measure = () => {
+      if (!live) return
+      const box = root.getBoundingClientRect()
+      // Measure the lines of text themselves: their blocks are wider than what is written in them.
+      let textRight = box.left, textBottom = box.top
+      for (const el of copy.children) {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        for (const r of range.getClientRects()) {
+          textRight = Math.max(textRight, r.right)
+          textBottom = Math.max(textBottom, r.bottom)
+        }
+      }
+      const barTop = bar.getBoundingClientRect().top - box.top
+      const beside = window.matchMedia('(min-width: 700px)').matches
+      const next = beside
+        ? { left: textRight - box.left + 24, top: 24, right: box.width - 16, bottom: barTop - 34 }
+        : { left: 8, top: textBottom - box.top + 12, right: box.width - 8, bottom: barTop - 22 }
+      const rounded = { left: Math.round(next.left), top: Math.round(next.top), right: Math.round(next.right), bottom: Math.round(next.bottom) }
+      setArea((old) => (old && JSON.stringify(old) === JSON.stringify(rounded) ? old : rounded))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    for (const el of [root, copy, bar]) observer.observe(el)
+    void document.fonts.ready.then(measure)
+    return () => { live = false; observer.disconnect() }
+  }, [])
+
+  return { hero, text, search, area }
+}
+
 function Hero({ categories, products }: { categories: CategoryTree[]; products: ProductView[] }) {
   const navigate = useNavigate()
   const bag = useBag()
+  const free = useFreeArea()
 
   const items = useMemo<HallSceneItem[]>(() => categories.slice(0, 5).flatMap((c) => {
     const p = products.find((x) => x.category.id === c.id)
@@ -53,14 +96,16 @@ function Hero({ categories, products }: { categories: CategoryTree[]; products: 
   }
 
   return (
-    <section className={`on-floor ${s.hero}`} aria-labelledby="hero-title">
-      <HallScene className={s.scene} items={items} onSelect={openCategory} />
+    <section ref={free.hero} className={`on-floor ${s.hero}`} aria-labelledby="hero-title">
+      <HallScene className={s.scene} items={items} onSelect={openCategory} area={free.area} />
       <div className={`wrap ${s.heroInner}`}>
-        <div className={s.heroText}>
+        <div ref={free.text} className={s.heroText}>
           <h1 id="hero-title">Gear for the days you need it</h1>
           <p>Rent sports equipment by the day. Check what is free, reserve it here and pay when you pick it up.</p>
         </div>
-        <SearchBar initial={{ period: bag.period, quantity: 1, q: '' }} onSearch={search} variant="floor" />
+        <div ref={free.search}>
+          <SearchBar initial={{ period: bag.period, quantity: 1, q: '' }} onSearch={search} variant="floor" />
+        </div>
       </div>
     </section>
   )

@@ -42,7 +42,15 @@ export function GearStage(props: GearStageProps) {
 }
 
 export interface HallSceneItem { slug: string; name: string; line: LineColor; shape: ModelShape; colors: [string, string] }
-export interface HallSceneProps { items: HallSceneItem[]; onSelect: (slug: string) => void; className?: string }
+/** A rectangle in CSS pixels, relative to the scene's own box. */
+export interface HallArea { left: number; top: number; right: number; bottom: number }
+export interface HallSceneProps {
+  items: HallSceneItem[]
+  onSelect: (slug: string) => void
+  className?: string
+  /** Where the gear should stand, clear of anything laid over the scene. The floor still fills the whole box. */
+  area?: HallArea
+}
 /** Home hero background: hall floor with painted lines and gear standing on it. */
 export function HallScene(props: HallSceneProps) {
   return (

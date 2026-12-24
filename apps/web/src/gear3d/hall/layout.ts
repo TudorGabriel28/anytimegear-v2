@@ -1,38 +1,22 @@
-/** Gear is placed in screen space (where it stands and how tall it looks), then projected back onto the floor. */
+/**
+ * Gear is laid out in screen space, inside whatever rectangle the page leaves free: each item gets a cell, then its
+ * footing and size on the floor are solved so that its projected outline fits that cell.
+ */
 import * as THREE from 'three'
 import type { ModelShape } from '@anytimegear/core'
+import type { HallArea } from '../index.tsx'
 
 export const CAMERA = { fov: 32, height: 2.5, pitch: 18 }
-
-/** Screen position of the model's footing in NDC, and its size as a fraction of the reference length. */
-interface Slot { x: number; y: number; size: number }
-
-// Back row first: big items go there.
-const WIDE: Slot[] = [
-  { x: 0.53, y: -0.05, size: 0.52 },
-  { x: 0.09, y: -0.25, size: 0.41 },
-  { x: 0.71, y: -0.47, size: 0.35 },
-  { x: 0.2, y: -0.73, size: 0.38 },
-  { x: 0.53, y: -0.8, size: 0.33 },
-  { x: 0.87, y: -0.8, size: 0.22 },
-]
-const TALL: Slot[] = [
-  { x: -0.04, y: -0.34, size: 0.48 },
-  { x: -0.62, y: -0.46, size: 0.36 },
-  { x: 0.6, y: -0.44, size: 0.38 },
-  { x: -0.4, y: -0.79, size: 0.37 },
-  { x: 0.4, y: -0.8, size: 0.37 },
-  { x: 0, y: -0.94, size: 0.2 },
-]
 
 const BULK: Record<ModelShape, number> = {
   bike: 14, tent: 13, kayak: 12, skis: 11, surfboard: 10, paddleboard: 9, snowboard: 8, backpack: 7,
   'tennis-racket': 6, skateboard: 5, helmet: 4, basketball: 3, 'soccer-ball': 2, football: 1,
 }
-/** Balls and helmets are small objects; do not blow them up to tent size. */
-const TRUE_SIZE: Partial<Record<ModelShape, number>> = { basketball: 0.66, 'soccer-ball': 0.64, football: 0.68, helmet: 0.72, bike: 1.12, tent: 1.1, skis: 0.86, surfboard: 0.95, paddleboard: 0.95, kayak: 1.08 }
+/** Share of its cell an item fills: small things stay smaller than big ones. */
+const FILL: Partial<Record<ModelShape, number>> = { basketball: 0.8, 'soccer-ball': 0.8, football: 0.82, helmet: 0.86, 'tennis-racket': 0.95, skateboard: 0.95 }
 
 export interface Placement { position: THREE.Vector3; scale: number; index: number }
+export interface LayoutItem { shape: ModelShape; outline: THREE.Vector3[] }
 
 export function baseCamera(aspect: number): THREE.PerspectiveCamera {
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, aspect, 0.1, 100)
@@ -42,20 +26,69 @@ export function baseCamera(aspect: number): THREE.PerspectiveCamera {
   return camera
 }
 
-export function layout(shapes: ModelShape[], aspect: number): Placement[] {
-  const camera = baseCamera(aspect)
-  const slots = aspect >= 1 ? WIDE : TALL
-  const tan = Math.tan(THREE.MathUtils.degToRad(CAMERA.fov / 2))
-  const order = shapes.map((shape, index) => ({ shape, index })).sort((a, b) => BULK[b.shape] - BULK[a.shape]).slice(0, slots.length)
-  // Prefer the three back and two front slots; the sixth is only used for six items.
-  return order.map(({ shape, index }, i) => {
-    const slot = slots[i]!
-    const ray = new THREE.Vector3(slot.x, slot.y, 0.5).unproject(camera).sub(camera.position).normalize()
-    const position = camera.position.clone().addScaledVector(ray, -camera.position.y / ray.y)
-    const depth = -position.clone().applyMatrix4(camera.matrixWorldInverse).z
-    // Reference length in NDC-height units: follows the height on wide screens, the width on narrow ones.
-    const reference = aspect >= 1 ? Math.min(1, aspect / 1.5) : Math.min(1, aspect * 1.25)
-    const scale = slot.size * reference * 2 * tan * depth * (TRUE_SIZE[shape] ?? 1)
+/** Used when the page does not say where it is free: the right half, or the lower half on portrait screens. */
+export function defaultArea(width: number, height: number): HallArea {
+  return width >= height
+    ? { left: width * 0.45, top: height * 0.1, right: width * 0.98, bottom: height * 0.92 }
+    : { left: width * 0.02, top: height * 0.5, right: width * 0.98, bottom: height * 0.92 }
+}
+
+/** Cells in fractions of the free rectangle, back row first. `b` is where the item's lowest point lands. */
+interface Cell { x: number; w: number; b: number; h: number }
+
+function cells(count: number, aspect: number): Cell[] {
+  const rows = aspect >= 1.15
+    ? count > 5 ? [3, 3] : [Math.floor(count / 2), Math.ceil(count / 2)]
+    : count > 4 ? [1, 2, count - 3] : [Math.floor(count / 2), Math.ceil(count / 2)]
+  // Row bottoms and heights; neighbouring rows overlap a little for depth.
+  const bands = rows.length === 2 ? [{ b: 0.6, h: 0.6 }, { b: 1, h: 0.46 }] : [{ b: 0.42, h: 0.42 }, { b: 0.72, h: 0.34 }, { b: 1, h: 0.3 }]
+  return rows.flatMap((n, row) => {
+    const band = bands[row]!
+    const inset = rows.length === 2 && row === 0 ? 0.03 : 0
+    return Array.from({ length: n }, (_, i) => {
+      const w = (1 - inset * 2) / n
+      return { x: inset + w * (i + 0.5), w: w * 0.94, b: band.b, h: band.h }
+    })
+  })
+}
+
+export function layout(items: LayoutItem[], width: number, height: number, area: HallArea): Placement[] {
+  const camera = baseCamera(width / height)
+  const areaW = Math.max(40, area.right - area.left)
+  const areaH = Math.max(40, area.bottom - area.top)
+  const order = items.map((item, index) => ({ ...item, index })).sort((a, b) => BULK[b.shape] - BULK[a.shape]).slice(0, 6)
+  const slots = cells(order.length, areaW / areaH)
+  const p = new THREE.Vector3()
+  const ray = new THREE.Vector3()
+
+  // Screen pixel to floor point; kept well below the horizon so nothing runs off into the distance.
+  const toFloor = (x: number, y: number, out: THREE.Vector3) => {
+    const ndcY = Math.min(0.55, 1 - (y / height) * 2)
+    ray.set((x / width) * 2 - 1, ndcY, 0.5).unproject(camera).sub(camera.position).normalize()
+    return out.copy(camera.position).addScaledVector(ray, -camera.position.y / ray.y)
+  }
+
+  return order.map(({ shape, outline, index }, i) => {
+    const cell = slots[i]!
+    const fill = FILL[shape] ?? 1
+    const maxW = cell.w * areaW * fill, maxH = cell.h * areaH * fill
+    const wantX = area.left + cell.x * areaW, wantBottom = area.top + cell.b * areaH
+    let footX = wantX, footY = wantBottom, scale = 0.5
+    const position = new THREE.Vector3()
+    // Perspective makes this mildly non-linear; a few rounds settle it to within a pixel.
+    for (let round = 0; round < 8; round++) {
+      toFloor(footX, footY, position)
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+      for (const q of outline) {
+        p.copy(q).multiplyScalar(scale).add(position).project(camera)
+        const x = (p.x * 0.5 + 0.5) * width, y = (0.5 - p.y * 0.5) * height
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y)
+      }
+      if (round === 7) break
+      scale *= Math.min(maxW / (maxX - minX), maxH / (maxY - minY))
+      footX += wantX - (minX + maxX) / 2
+      footY += wantBottom - maxY
+    }
     return { position, scale, index }
   })
 }

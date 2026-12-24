@@ -1,129 +1,148 @@
 import { z } from 'zod'
 import { daysInclusive, isDate } from './dates.ts'
 import { GearError } from './errors.ts'
+import type { MessageRef } from './i18n.ts'
+import { msg, type MessageKey } from './messages.ts'
 import { LINE_COLORS, MODEL_SHAPES } from './types.ts'
 
 export const MAX_RENTAL_DAYS = 60
 export const MAX_DAYS_AHEAD = 365
 export const MAX_AVAILABILITY_DAYS = 120
 
-const text = (what: string, max: number) =>
+/** Zod only carries strings, so a MessageRef rides inside one until `parse` unpacks it. */
+const m = (key: MessageKey, params?: MessageRef['params']): string => JSON.stringify(msg(key, params))
+
+const text = (required: MessageKey, max: number) =>
   z
-    .string({ error: `Enter ${what}.` })
+    .string({ error: m(required) })
     .trim()
-    .min(1, `Enter ${what}.`)
-    .max(max, `Keep this under ${max} characters.`)
+    .min(1, m(required))
+    .max(max, m('text.tooLong', { max }))
 
-const id = z.string({ error: 'Choose an item.' }).min(1, 'Choose an item.').max(64, 'That id is too long.')
-
-const whole = (message: string, min: number, max: number) =>
-  z.number({ error: message }).int(message).min(min, message).max(max, message)
-
-const date = z.string({ error: 'Pick a date.' }).refine(isDate, 'Pick a valid date.')
-
-const email = z
-  .string({ error: 'Enter your email address.' })
-  .trim()
-  .toLowerCase()
-  .max(254, 'That email address is too long.')
-  .pipe(z.email('Enter an email address like name@example.com.'))
-
-const password = z
-  .string({ error: 'Choose a password.' })
-  .min(8, 'Use at least 8 characters.')
-  .max(200, 'Use 200 characters or fewer.')
-  .refine(
-    (p) => /[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p),
-    'Add an uppercase letter, a lowercase letter, a number and a symbol.',
+/** Both languages are required; problems land on `<field>.en` and `<field>.ro`. */
+const localized = (field: 'productName' | 'description' | 'specLabel' | 'specValue' | 'categoryName' | 'subcategoryName', max: number) =>
+  z.preprocess(
+    (value) => (typeof value === 'object' && value !== null ? value : {}),
+    z.object({ en: text(`${field}.en`, max), ro: text(`${field}.ro`, max) }),
   )
 
+const id = z.string({ error: m('item.required') }).min(1, m('item.required')).max(64, m('item.idTooLong'))
+
+const whole = (key: MessageKey, min: number, max: number) => {
+  const message = m(key)
+  return z.number({ error: message }).int(message).min(min, message).max(max, message)
+}
+
+const date = z.string({ error: m('date.required') }).refine(isDate, m('date.invalid'))
+
+const email = z
+  .string({ error: m('email.required') })
+  .trim()
+  .toLowerCase()
+  .max(254, m('email.tooLong'))
+  .pipe(z.email(m('email.invalid')))
+
+const password = z
+  .string({ error: m('password.choose') })
+  .min(8, m('password.tooShort', { min: 8 }))
+  .max(200, m('password.tooLong', { max: 200 }))
+  .refine((p) => /[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p), m('password.weak'))
+
 const phone = z
-  .string({ error: 'Enter your phone number.' })
-  .max(40, 'That phone number is too long.')
+  .string({ error: m('phone.required') })
+  .max(40, m('phone.tooLong'))
   .transform((p) => p.replace(/[\s-]/g, ''))
-  .pipe(z.string().regex(/^\+?\d{7,15}$/, 'Enter 7 to 15 digits, with an optional + in front.'))
+  .pipe(z.string().regex(/^\+?\d{7,15}$/, m('phone.invalid')))
 
 export const registerSchema = z.object({
   email,
   password,
-  firstName: text('your first name', 60),
-  lastName: text('your last name', 60),
+  firstName: text('firstName.required', 60),
+  lastName: text('lastName.required', 60),
   phone,
 })
 
 export const loginSchema = z.object({
-  email: z.string({ error: 'Enter your email address.' }).trim().toLowerCase().min(1, 'Enter your email address.').max(254, 'That email address is too long.'),
-  password: z.string({ error: 'Enter your password.' }).min(1, 'Enter your password.').max(200, 'Use 200 characters or fewer.'),
+  email: z.string({ error: m('email.required') }).trim().toLowerCase().min(1, m('email.required')).max(254, m('email.tooLong')),
+  password: z
+    .string({ error: m('password.required') })
+    .min(1, m('password.required'))
+    .max(200, m('password.tooLong', { max: 200 })),
 })
 
 type Range = { start: string; end: string }
 const checkRange = ({ start, end }: Range, ctx: z.RefinementCtx): void => {
   if (!isDate(start) || !isDate(end)) return
-  if (end < start) ctx.addIssue({ code: 'custom', path: ['end'], message: 'Pick an end date on or after the start date.' })
+  if (end < start) ctx.addIssue({ code: 'custom', path: ['end'], message: m('period.endBeforeStart') })
   else if (daysInclusive(start, end) > MAX_RENTAL_DAYS)
-    ctx.addIssue({ code: 'custom', path: ['end'], message: `Rent for ${MAX_RENTAL_DAYS} days or fewer.` })
+    ctx.addIssue({ code: 'custom', path: ['end'], message: m('period.tooLong', { max: MAX_RENTAL_DAYS }) })
 }
 
-export const periodSchema = z.object({ start: date, end: date }, { error: 'Pick your dates.' }).superRefine(checkRange)
+export const periodSchema = z.object({ start: date, end: date }, { error: m('period.required') }).superRefine(checkRange)
 
-const quantity = whole('Choose a quantity of 1 or more.', 1, 10_000)
+const quantity = whole('quantity.invalid', 1, 10_000)
 
 export const createOrderSchema = z
   .object({
     start: date,
     end: date,
     items: z
-      .array(z.object({ productId: id, quantity }), { error: 'Your bag is empty. Add some gear first.' })
-      .min(1, 'Your bag is empty. Add some gear first.')
-      .max(50, 'Reserve 50 lines or fewer at a time.'),
+      .array(z.object({ productId: id, quantity }), { error: m('bag.empty') })
+      .min(1, m('bag.empty'))
+      .max(50, m('bag.tooManyLines', { max: 50 })),
   })
   .superRefine(checkRange)
 
-const hex = z.string({ error: 'Pick a colour.' }).regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #2C62F0.')
+const hex = z.string({ error: m('color.required') }).regex(/^#[0-9a-fA-F]{6}$/, m('color.invalid'))
 
 export const productInputSchema = z.object({
-  name: text('a product name', 120),
-  brand: text('a brand', 60),
-  description: text('a description', 1000),
+  name: localized('productName', 120),
+  brand: text('brand.required', 60),
+  description: localized('description', 1000),
   specs: z
-    .array(z.object({ label: text('a label', 60), value: text('a value', 120) }), { error: 'Add the specs as a list.' })
-    .max(20, 'Add 20 specs or fewer.'),
-  dailyRate: whole('Enter a daily rate above zero.', 1, 10_000_000),
-  replacementValue: whole('Enter a replacement value of zero or more.', 0, 100_000_000),
-  capacity: whole('Enter how many units you own (0 or more).', 0, 10_000),
+    .array(z.object({ label: localized('specLabel', 60), value: localized('specValue', 120) }), { error: m('specs.list') })
+    .max(20, m('specs.tooMany', { max: 20 })),
+  dailyRate: whole('dailyRate.invalid', 1, 10_000_000),
+  replacementValue: whole('replacementValue.invalid', 0, 100_000_000),
+  capacity: whole('capacity.invalid', 0, 10_000),
   subcategoryId: id,
-  shape: z.enum(MODEL_SHAPES, { error: 'Choose a model shape.' }),
-  colors: z.tuple([hex, hex], { error: 'Pick two colours.' }),
+  shape: z.enum(MODEL_SHAPES, { error: m('shape.invalid') }),
+  colors: z.tuple([hex, hex], { error: m('colors.two') }),
 })
 
 export const categoryInputSchema = z.object({
-  name: text('a category name', 60),
-  line: z.enum(LINE_COLORS, { error: 'Choose a line colour.' }),
+  name: localized('categoryName', 60),
+  line: z.enum(LINE_COLORS, { error: m('line.invalid') }),
 })
 
-export const subcategoryInputSchema = z.object({ name: text('a subcategory name', 60), categoryId: id })
+export const subcategoryInputSchema = z.object({ name: localized('subcategoryName', 60), categoryId: id })
 
-const slug = z.string().max(100, 'That filter is too long.')
-const rate = z.number({ error: 'Enter a price as a number.' }).min(0, 'Enter a price of zero or more.')
+const slug = z.string().max(100, m('filter.tooLong'))
+const rate = z.number({ error: m('price.number') }).min(0, m('price.negative'))
 
 export const productQuerySchema = z.object({
-  q: z.string().trim().max(100, 'Search with 100 characters or fewer.').optional(),
+  q: z.string().trim().max(100, m('search.tooLong', { max: 100 })).optional(),
   category: slug.optional(),
   subcategory: slug.optional(),
-  brands: z.array(z.string().max(60, 'That brand is too long.')).max(50, 'Choose 50 brands or fewer.').optional(),
+  brands: z.array(z.string().max(60, m('brand.tooLong'))).max(50, m('brands.tooMany', { max: 50 })).optional(),
   minRate: rate.optional(),
   maxRate: rate.optional(),
   start: date.optional(),
   end: date.optional(),
   quantity: quantity.optional(),
-  sort: z.enum(['popular', 'newest', 'price-asc', 'price-desc'], { error: 'Choose a sort order from the list.' }).optional(),
+  sort: z.enum(['popular', 'newest', 'price-asc', 'price-desc'], { error: m('sort.invalid') }).optional(),
 })
+
+/** Zod's own texts (a body that is not an object, say) become the general form message. */
+function unpack(message: string): MessageRef {
+  return message.startsWith('{"key":') ? (JSON.parse(message) as MessageRef) : msg('form.invalid')
+}
 
 /** Validates `input`, turning problems into a GearError with a message per field. */
 export function parse<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
   const result = schema.safeParse(input)
   if (result.success) return result.data
-  const fields: Record<string, string> = {}
-  for (const issue of result.error.issues) fields[issue.path.join('.') || 'form'] ??= issue.message
-  throw new GearError('validation', Object.values(fields)[0] ?? 'Check the form and try again.', fields)
+  const fields: Record<string, MessageRef> = {}
+  for (const issue of result.error.issues) fields[issue.path.join('.') || 'form'] ??= unpack(issue.message)
+  throw new GearError('validation', Object.values(fields)[0] ?? msg('form.invalid'), fields)
 }

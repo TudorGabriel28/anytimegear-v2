@@ -27,7 +27,8 @@ export interface Store {
 }
 
 export interface Snapshot {
-  version: 1
+  /** 2 since shop content became bilingual; older snapshots are thrown away and reseeded. */
+  version: 2
   users: UserRecord[]
   categories: Category[]
   subcategories: Subcategory[]
@@ -128,7 +129,7 @@ export class MemoryStore implements Store {
   snapshot(): Snapshot {
     const { users, categories, subcategories, products, orders } = this.tables
     return {
-      version: 1,
+      version: 2,
       users: users.list(),
       categories: categories.list(),
       subcategories: subcategories.list(),

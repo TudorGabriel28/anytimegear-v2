@@ -23,8 +23,8 @@ const order: Order = {
   status: 'booked',
   createdAt: '2026-03-01T00:00:00.000Z',
   lines: [
-    { productId: 'b', productName: 'B', shape: 'kayak', colors: ['#000000', '#ffffff'], dailyRate: 100, quantity: 2 },
-    { productId: 'a', productName: 'A', shape: 'tent', colors: ['#111111', '#222222'], dailyRate: 400, quantity: 1 },
+    { productId: 'b', productName: { en: 'B', ro: 'Bîtă' }, shape: 'kayak', colors: ['#000000', '#ffffff'], dailyRate: 100, quantity: 2 },
+    { productId: 'a', productName: { en: 'A', ro: 'Ață' }, shape: 'tent', colors: ['#111111', '#222222'], dailyRate: 400, quantity: 1 },
   ],
 }
 
@@ -63,8 +63,8 @@ describe.each(stores)('%s contract', (_, create) => {
     expect(store.orders.booked()).toEqual([])
     expect(store.orders.get('o1')?.lines).toEqual(order.lines.slice(1))
     const product = store.products.list()[0]!
-    store.products.update({ ...product, name: 'Renamed' })
-    expect(store.products.list()[0]?.name).toBe('Renamed')
+    store.products.update({ ...product, name: { en: 'Renamed', ro: 'Redenumit' } })
+    expect(store.products.list()[0]?.name).toEqual({ en: 'Renamed', ro: 'Redenumit' })
     store.products.remove(product.id)
     expect(store.products.get(product.id)).toBeUndefined()
     expect(() => store.products.update(product)).toThrow()

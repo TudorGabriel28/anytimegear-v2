@@ -1,5 +1,7 @@
 import { addDays, daysInclusive, isDate } from './dates.ts'
 import { GearError } from './errors.ts'
+import { fold, type Localized, type MessageRef } from './i18n.ts'
+import { msg } from './messages.ts'
 import {
   MAX_AVAILABILITY_DAYS,
   MAX_DAYS_AHEAD,
@@ -74,6 +76,7 @@ const slugify = (name: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'item'
 
+/** Slugs come from the English name and do not change with it. */
 function uniqueSlug(name: string, table: Table<{ id: string; slug: string }>): string {
   const taken = new Set(table.list().map((row) => row.slug))
   const base = slugify(name)
@@ -82,8 +85,10 @@ function uniqueSlug(name: string, table: Table<{ id: string; slug: string }>): s
   return slug
 }
 
-function found<T>(value: T | undefined, what: string): T {
-  if (value === undefined) throw new GearError('not_found', `We could not find that ${what}.`)
+type Findable = 'product' | 'category' | 'subcategory' | 'rental' | 'customer'
+
+function found<T>(value: T | undefined, what: Findable): T {
+  if (value === undefined) throw new GearError('not_found', msg(`notFound.${what}`))
   return value
 }
 
@@ -95,18 +100,18 @@ export function createGearService({ store, today, now, id, hasher }: GearService
 
   function requireUser(actor: User | null): UserRecord {
     const user = actor && store.users.get(actor.id)
-    if (!user) throw new GearError('unauthenticated', 'Sign in to continue.')
+    if (!user) throw new GearError('unauthenticated', msg('auth.signIn'))
     return user
   }
   function requireStaff(actor: User | null): void {
-    if (requireUser(actor).role !== 'staff') throw new GearError('forbidden', 'Only shop staff can do that.')
+    if (requireUser(actor).role !== 'staff') throw new GearError('forbidden', msg('auth.staffOnly'))
   }
 
   function checkPeriod(period: Period): Period {
     const { start, end } = parse(periodSchema, period)
-    const fields: Record<string, string> = {}
-    if (start < today()) fields.start = 'Pick a start date of today or later.'
-    else if (end > addDays(today(), MAX_DAYS_AHEAD)) fields.end = `Pick dates within the next ${MAX_DAYS_AHEAD} days.`
+    const fields: Record<string, MessageRef> = {}
+    if (start < today()) fields.start = msg('period.startPast')
+    else if (end > addDays(today(), MAX_DAYS_AHEAD)) fields.end = msg('period.tooFarAhead', { days: MAX_DAYS_AHEAD })
     const message = Object.values(fields)[0]
     if (message) throw new GearError('validation', message, fields)
     return { start, end }
@@ -172,7 +177,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
     const passwordHash = await hasher.hash(password)
     return store.transaction(() => {
       if (store.users.byEmail(details.email)) {
-        const message = 'That email already has an account. Sign in instead.'
+        const message = msg('email.taken')
         throw new GearError('conflict', message, { email: message })
       }
       const user: UserRecord = { id: id(), ...details, role, createdAt: now(), passwordHash }
@@ -184,7 +189,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
   function productFields(input: ProductInput): ProductInput {
     const data = parse(productInputSchema, input)
     if (!store.subcategories.get(data.subcategoryId)) {
-      const message = 'Choose a subcategory from the list.'
+      const message = msg('subcategory.choose')
       throw new GearError('validation', message, { subcategoryId: message })
     }
     return data
@@ -193,7 +198,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
   function subcategoryFields(input: SubcategoryInput): SubcategoryInput {
     const data = parse(subcategoryInputSchema, input)
     if (!store.categories.get(data.categoryId)) {
-      const message = 'Choose a category from the list.'
+      const message = msg('category.choose')
       throw new GearError('validation', message, { categoryId: message })
     }
     return data
@@ -213,7 +218,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
       const user = store.users.byEmail(email)
       const ok = await hasher.verify(password, user?.passwordHash ?? (await dummyHash))
       if (!user || !ok) {
-        throw new GearError('unauthenticated', 'That email and password do not match. Check both and try again.')
+        throw new GearError('unauthenticated', msg('auth.mismatch'))
       }
       return toPublicUser(user)
     },
@@ -235,7 +240,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
       )
       // A lone start or end date is a half-filled search form, so it is ignored.
       const period = start && end ? checkPeriod({ start, end }) : undefined
-      const terms = q?.toLowerCase().split(/\s+/).filter(Boolean) ?? []
+      const terms = fold(q ?? '').split(/\s+/).filter(Boolean)
       const needed = quantity ?? (period ? 1 : 0)
 
       const matches = store.products
@@ -245,7 +250,9 @@ export function createGearService({ store, today, now, id, hasher }: GearService
           if (category && p.category.slug !== category) return false
           if (subcategory && p.subcategory.slug !== subcategory) return false
           if (p.available < needed) return false
-          const haystack = [p.name, p.brand, p.description, p.category.name, p.subcategory.name].join(' ').toLowerCase()
+          const both = ({ en, ro }: Localized) => `${en} ${ro}`
+          const texts = [p.name, p.description, p.category.name, p.subcategory.name].map(both)
+          const haystack = fold([p.brand, ...texts].join(' '))
           return terms.every((term) => haystack.includes(term))
         })
 
@@ -278,7 +285,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
         'price-asc': (a, b) => a.dailyRate - b.dailyRate,
         'price-desc': (a, b) => b.dailyRate - a.dailyRate,
       }
-      items.sort((a, b) => compare[sort](a, b) || a.name.localeCompare(b.name))
+      items.sort((a, b) => compare[sort](a, b) || a.name.en.localeCompare(b.name.en, 'en'))
 
       return { items, total: items.length, facets }
     },
@@ -290,10 +297,10 @@ export function createGearService({ store, today, now, id, hasher }: GearService
     },
 
     availability(productId: string, from: string, days: number): DayAvailability[] {
-      const fields: Record<string, string> = {}
-      if (!isDate(from)) fields.from = 'Pick a valid date.'
+      const fields: Record<string, MessageRef> = {}
+      if (!isDate(from)) fields.from = msg('date.invalid')
       if (!Number.isInteger(days) || days < 1 || days > MAX_AVAILABILITY_DAYS) {
-        fields.days = `Ask for 1 to ${MAX_AVAILABILITY_DAYS} days.`
+        fields.days = msg('availability.days', { max: MAX_AVAILABILITY_DAYS })
       }
       const message = Object.values(fields)[0]
       if (message) throw new GearError('validation', message, fields)
@@ -317,16 +324,12 @@ export function createGearService({ store, today, now, id, hasher }: GearService
         const lines: OrderLine[] = [...wanted].map(([productId, quantity]) => {
           const product = store.products.get(productId)
           if (!product) {
-            throw new GearError('not_found', 'Something in your bag is no longer offered. Remove it and try again.')
+            throw new GearError('not_found', msg('bag.gone'))
           }
           const available = free(product)
           if (quantity > available) {
-            throw new GearError(
-              'out_of_stock',
-              available === 0
-                ? `${product.name} is fully booked for those dates. Pick other dates or remove it.`
-                : `Only ${available} of ${product.name} free for those dates. Lower the quantity or pick other dates.`,
-            )
+            const params = { product: product.name, count: available }
+            throw new GearError('out_of_stock', msg(available === 0 ? 'stock.none' : 'stock.short', params))
           }
           const { name: productName, shape, colors, dailyRate } = product
           return { productId, productName, shape, colors, dailyRate, quantity }
@@ -359,7 +362,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
         // Someone else's order looks the same as a missing one.
         const own = found(order?.userId === user.id ? order : undefined, 'rental')
         if (orderPhase(own, today()) !== 'upcoming') {
-          throw new GearError('conflict', 'Only rentals that have not started can be cancelled. Contact the shop.')
+          throw new GearError('conflict', msg('cancel.started'))
         }
         const cancelled: Order = { ...own, status: 'cancelled' }
         store.orders.update(cancelled)
@@ -379,7 +382,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
           const order = found(store.orders.get(orderId), 'rental')
           const phase = orderPhase(order, today())
           if (phase !== 'active' && phase !== 'overdue') {
-            throw new GearError('conflict', 'Only gear that is out or overdue can be marked returned.')
+            throw new GearError('conflict', msg('return.notOut'))
           }
           const returned: Order = { ...order, status: 'returned' }
           store.orders.update(returned)
@@ -391,7 +394,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
         requireStaff(actor)
         return store.transaction(() => {
           const data = productFields(input)
-          const product: Product = { id: id(), slug: uniqueSlug(data.name, store.products), createdAt: now(), ...data }
+          const product: Product = { id: id(), slug: uniqueSlug(data.name.en, store.products), createdAt: now(), ...data }
           store.products.insert(product)
           return viewer()(product)
         })
@@ -412,10 +415,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
         store.transaction(() => {
           found(store.products.get(productId), 'product')
           if (store.orders.booked().some((o) => o.lines.some((l) => l.productId === productId))) {
-            throw new GearError(
-              'conflict',
-              'This product has open rentals. Wait until they are returned, or set its units to 0 to stop new bookings.',
-            )
+            throw new GearError('conflict', msg('delete.productBooked'))
           }
           store.products.remove(productId)
         })
@@ -425,7 +425,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
         requireStaff(actor)
         return store.transaction(() => {
           const data = parse(categoryInputSchema, input)
-          const category: Category = { id: id(), slug: uniqueSlug(data.name, store.categories), ...data }
+          const category: Category = { id: id(), slug: uniqueSlug(data.name.en, store.categories), ...data }
           store.categories.insert(category)
           return category
         })
@@ -446,7 +446,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
         store.transaction(() => {
           found(store.categories.get(categoryId), 'category')
           if (store.subcategories.list().some((s) => s.categoryId === categoryId)) {
-            throw new GearError('conflict', 'This category still has subcategories. Delete or move them first.')
+            throw new GearError('conflict', msg('delete.categoryNotEmpty'))
           }
           store.categories.remove(categoryId)
         })
@@ -456,7 +456,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
         requireStaff(actor)
         return store.transaction(() => {
           const data = subcategoryFields(input)
-          const subcategory: Subcategory = { id: id(), slug: uniqueSlug(data.name, store.subcategories), ...data }
+          const subcategory: Subcategory = { id: id(), slug: uniqueSlug(data.name.en, store.subcategories), ...data }
           store.subcategories.insert(subcategory)
           return subcategory
         })
@@ -477,7 +477,7 @@ export function createGearService({ store, today, now, id, hasher }: GearService
         store.transaction(() => {
           found(store.subcategories.get(subcategoryId), 'subcategory')
           if (store.products.list().some((p) => p.subcategoryId === subcategoryId)) {
-            throw new GearError('conflict', 'This subcategory still has products. Delete or move them first.')
+            throw new GearError('conflict', msg('delete.subcategoryNotEmpty'))
           }
           store.subcategories.remove(subcategoryId)
         })

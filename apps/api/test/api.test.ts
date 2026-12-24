@@ -64,12 +64,13 @@ describe('auth', () => {
     await start()
     const bad = await json({ method: 'POST', url: '/api/auth/register', payload: { email: 'x' } })
     expect(bad.status).toBe(400)
-    expect(bad.body).toMatchObject({ code: 'validation', message: expect.any(String), fields: { email: expect.any(String) } })
+    expect(bad.body).toMatchObject({ code: 'validation', message: { key: expect.any(String) }, fields: { email: { key: 'email.invalid' } } })
     const wrong = await json({ method: 'POST', url: '/api/auth/login', payload: { email: 'a@b.co', password: 'x' } })
     expect(wrong).toMatchObject({ status: 401, body: { code: 'unauthenticated' } })
     const broken = await json({ method: 'POST', url: '/api/auth/login', payload: '{', headers: { 'content-type': 'application/json' } })
-    expect(broken).toMatchObject({ status: 400, body: { code: 'validation' } })
-    expect(await json('/api/nope')).toMatchObject({ status: 404, body: { code: 'not_found' } })
+    expect(broken).toMatchObject({ status: 400, body: { code: 'validation', message: { key: 'badRequest' } } })
+    expect(await json('/api/products/%')).toMatchObject({ status: 400, body: { message: { key: 'badRequest' } } })
+    expect(await json('/api/nope')).toMatchObject({ status: 404, body: { code: 'not_found', message: { key: 'nothingHere' } } })
   })
 
   it('rate limits auth more tightly than the rest', async () => {
@@ -77,7 +78,7 @@ describe('auth', () => {
     const login = () => json({ method: 'POST', url: '/api/auth/login', payload: { email: 'a@b.co', password: 'x' } })
     await login()
     await login()
-    expect(await login()).toMatchObject({ status: 429, body: { message: expect.stringContaining('Too many') } })
+    expect(await login()).toMatchObject({ status: 429, body: { code: 'forbidden', message: { key: 'tooManyRequests' } } })
     expect((await json('/api/health')).status).toBe(200)
   })
 })
@@ -87,7 +88,7 @@ describe('origin check', () => {
 
   it('blocks other sites and allows its own, the configured and the dev origin', async () => {
     await start({ webOrigin: 'https://web.test' })
-    expect(await logout('https://evil.test')).toMatchObject({ status: 403, body: { code: 'forbidden' } })
+    expect(await logout('https://evil.test')).toMatchObject({ status: 403, body: { code: 'forbidden', message: { key: 'crossSite' } } })
     expect((await logout('null')).status).toBe(403)
     for (const origin of ['http://shop.test', 'https://web.test', 'http://localhost:5173']) {
       expect((await logout(origin)).status).toBe(204)
@@ -106,7 +107,7 @@ describe('shop', () => {
     const list = await json('/api/products?category=water&brand=Okapo&brand=Drumlin&sort=price-asc&start=2026-03-12&end=2026-03-13&q=')
     expect(list.status).toBe(200)
     expect(list.body.items.map((p: { dailyRate: number }) => p.dailyRate)).toEqual([2500, 3000, 3500, 4000, 4000, 6000])
-    expect((await json('/api/products?minRate=abc')).body).toMatchObject({ code: 'validation', fields: { minRate: expect.any(String) } })
+    expect((await json('/api/products?minRate=abc')).body).toMatchObject({ code: 'validation', fields: { minRate: { key: 'price.number' } } })
     const slug = list.body.items[0].slug
     const product = await json(`/api/products/${slug}?start=2026-03-12&end=2026-03-13`)
     expect(product.body).toMatchObject({ slug, available: 8 })
@@ -156,10 +157,10 @@ describe('shop', () => {
       expect((await json({ method: method!, url, cookies: customer })).status, `${method} ${url}`).toBe(403)
     }
 
-    const category = await json({ method: 'POST', url: '/api/staff/categories', cookies: staff, payload: { name: 'Ice', line: 'sky' } })
+    const category = await json({ method: 'POST', url: '/api/staff/categories', cookies: staff, payload: { name: { en: 'Ice', ro: 'Gheață' }, line: 'sky' } })
     expect(category).toMatchObject({ status: 201, body: { slug: 'ice' } })
     const { id: _id, slug: _slug, createdAt: _at, ...input } = store.products.list()[0]!
-    const payload: ProductInput = { ...input, name: 'New thing' }
+    const payload: ProductInput = { ...input, name: { en: 'New thing', ro: 'Lucru nou' } }
     const created = await json({ method: 'POST', url: '/api/staff/products', cookies: staff, payload })
     expect(created.status).toBe(201)
     const url = `/api/staff/products/${created.body.id}`

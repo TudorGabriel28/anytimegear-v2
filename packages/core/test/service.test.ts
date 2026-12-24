@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { GearError, MemoryStore, seedCatalogue, seedDemoOrders, orderPhase, type ErrorCode } from '../src/index.ts'
-import { TODAY, account, setup } from './helpers.ts'
+import { TODAY, account, both, setup } from './helpers.ts'
 
 function fails(run: () => unknown, code: ErrorCode): GearError {
   try {
@@ -59,7 +59,7 @@ describe('checkout', () => {
     const item = { productId: product.id, quantity: 2 }
     const order = service.createOrder(customer, { start: '2026-03-13', end: '2026-03-15', items: [item, item] })
     expect(order.lines).toHaveLength(1)
-    expect(order.lines[0]).toMatchObject({ quantity: 4, productName: 'Test ball', dailyRate: 500 })
+    expect(order.lines[0]).toMatchObject({ quantity: 4, productName: both('Test ball'), dailyRate: 500 })
     expect(order).toMatchObject({ days: 3, total: 500 * 4 * 3, phase: 'upcoming' })
     expect(order.reference).toMatch(/^AG-[0-9A-Z]{5}$/)
     fails(() => service.createOrder(customer, { start: '2026-03-13', end: '2026-03-15', items: [item, item] }), 'out_of_stock')
@@ -80,6 +80,7 @@ describe('checkout', () => {
         }),
       'out_of_stock',
     )
+    expect(error.ref).toEqual({ key: 'stock.short', params: { product: both('Test ball'), count: 5 } })
     expect(error.message).toContain('Only 5 of Test ball')
     expect(store.orders.list()).toEqual([])
   })
@@ -98,7 +99,7 @@ describe('checkout', () => {
     expect(onChange).not.toHaveBeenCalled()
     store.transaction(() => {
       store.categories.insert(category)
-      store.categories.update({ ...category, name: 'Renamed' })
+      store.categories.update({ ...category, name: both('Renamed') })
     })
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(MemoryStore.from(store.snapshot()).snapshot()).toEqual(store.snapshot())
@@ -175,11 +176,11 @@ describe('staff', () => {
       createProduct: (a) => staff.createProduct(a, input),
       updateProduct: (a) => staff.updateProduct(a, product.id, input),
       deleteProduct: (a) => staff.deleteProduct(a, product.id),
-      createCategory: (a) => staff.createCategory(a, { name: 'X', line: 'red' }),
-      updateCategory: (a) => staff.updateCategory(a, category.id, { name: 'X', line: 'red' }),
+      createCategory: (a) => staff.createCategory(a, { name: both('X'), line: 'red' }),
+      updateCategory: (a) => staff.updateCategory(a, category.id, { name: both('X'), line: 'red' }),
       deleteCategory: (a) => staff.deleteCategory(a, category.id),
-      createSubcategory: (a) => staff.createSubcategory(a, { name: 'X', categoryId: category.id }),
-      updateSubcategory: (a) => staff.updateSubcategory(a, subcategory.id, { name: 'X', categoryId: category.id }),
+      createSubcategory: (a) => staff.createSubcategory(a, { name: both('X'), categoryId: category.id }),
+      updateSubcategory: (a) => staff.updateSubcategory(a, subcategory.id, { name: both('X'), categoryId: category.id }),
       deleteSubcategory: (a) => staff.deleteSubcategory(a, subcategory.id),
     }
     expect(Object.keys(calls).sort()).toEqual(Object.keys(staff).sort())
@@ -208,8 +209,8 @@ describe('staff', () => {
     const { service, staff, input, product } = await setup()
     expect(product.slug).toBe('test-ball')
     expect(service.staff.createProduct(staff, input).slug).toBe('test-ball-2')
-    expect(service.staff.updateProduct(staff, product.id, { ...input, name: 'Other' }).slug).toBe('test-ball')
-    const category = service.staff.createCategory(staff, { name: 'Court', line: 'red' })
+    expect(service.staff.updateProduct(staff, product.id, { ...input, name: both('Other') }).slug).toBe('test-ball')
+    const category = service.staff.createCategory(staff, { name: both('Court'), line: 'red' })
     expect(category.slug).toBe('court-2')
     service.staff.deleteCategory(staff, category.id)
   })
@@ -228,13 +229,18 @@ describe('accounts', () => {
     const { service } = await setup()
     await expect(service.register(account('ADA@example.com'))).rejects.toMatchObject({
       code: 'conflict',
-      fields: { email: expect.any(String) },
+      fields: { email: { key: 'email.taken' } },
     })
     await expect(
       service.register({ email: 'nope', password: 'weak', firstName: ' ', lastName: 'L', phone: '12' }),
     ).rejects.toMatchObject({
       code: 'validation',
-      fields: { email: expect.any(String), password: expect.any(String), firstName: expect.any(String), phone: expect.any(String) },
+      fields: {
+        email: { key: 'email.invalid' },
+        password: { key: 'password.tooShort' },
+        firstName: { key: 'firstName.required' },
+        phone: { key: 'phone.invalid' },
+      },
     })
   })
 
@@ -292,7 +298,7 @@ describe('catalogue', () => {
     const { service } = await setup()
     const all = service.products({ category: 'water' })
     const narrowed = service.products({ category: 'water', brands: ['Okapo'], maxRate: 4000 })
-    expect(narrowed.items.map((p) => p.name)).toEqual(['Okapo Cove sit-on-top kayak'])
+    expect(narrowed.items.map((p) => p.name.en)).toEqual(['Okapo Cove sit-on-top kayak'])
     expect(narrowed.facets).toEqual(all.facets)
   })
 
@@ -317,7 +323,7 @@ describe('catalogue', () => {
     const rates = service.products({ sort: 'price-asc' }).items.map((p) => p.dailyRate)
     expect(rates).toEqual([...rates].sort((a, b) => a - b))
     expect(service.products({ sort: 'price-desc' }).items[0]?.dailyRate).toBe(Math.max(...rates))
-    expect(service.products({ sort: 'newest' }).items[0]?.name).toBe('Quillet Pocket cruiser')
+    expect(service.products({ sort: 'newest' }).items[0]?.name.en).toBe('Quillet Pocket cruiser')
   })
 })
 

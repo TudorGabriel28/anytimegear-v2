@@ -1,5 +1,6 @@
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite'
 import type { Category, Order, OrderLine, Product, Store, Subcategory, Table, UserRecord } from '@anytimegear/core'
+import { migrate } from './migrate.ts'
 
 export interface Session {
   userId: string
@@ -155,7 +156,7 @@ class SqliteOrders implements Orders {
       if (!list) lines.set(orderId, (list = []))
       list.push({
         productId: row.product_id as string,
-        productName: row.product_name as string,
+        productName: JSON.parse(row.product_name as string) as OrderLine['productName'],
         shape: row.shape as OrderLine['shape'],
         colors: JSON.parse(row.colors as string) as OrderLine['colors'],
         dailyRate: row.daily_rate as number,
@@ -197,7 +198,16 @@ class SqliteOrders implements Orders {
   private writeLines(order: Order): void {
     const insert = this.db.prepare('INSERT INTO order_lines VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
     order.lines.forEach((l, i) =>
-      insert.run(order.id, i, l.productId, l.productName, l.shape, JSON.stringify(l.colors), l.dailyRate, l.quantity),
+      insert.run(
+        order.id,
+        i,
+        l.productId,
+        JSON.stringify(l.productName),
+        l.shape,
+        JSON.stringify(l.colors),
+        l.dailyRate,
+        l.quantity,
+      ),
     )
   }
 }
@@ -235,7 +245,13 @@ export class SqliteStore implements Store {
     const db = new DatabaseSync(file)
     this.db = db
     db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;')
-    db.exec(SCHEMA)
+    try {
+      db.exec(SCHEMA)
+      migrate(db)
+    } catch (error) {
+      db.close()
+      throw error
+    }
 
     this.users = new SqliteUsers(db, 'users', [
       ['id', 'id'],
@@ -252,13 +268,13 @@ export class SqliteStore implements Store {
       ['slug', 'slug'],
       ['name', 'name'],
       ['line', 'line'],
-    ])
+    ], ['name'])
     this.subcategories = new SqliteTable<Subcategory>(db, 'subcategories', [
       ['id', 'id'],
       ['slug', 'slug'],
       ['name', 'name'],
       ['categoryId', 'category_id'],
-    ])
+    ], ['name'])
     this.products = new SqliteProducts(
       db,
       'products',
@@ -277,7 +293,7 @@ export class SqliteStore implements Store {
         ['colors', 'colors'],
         ['createdAt', 'created_at'],
       ],
-      ['specs', 'colors'],
+      ['name', 'description', 'specs', 'colors'],
     )
     this.orders = new SqliteOrders(db, (fn) => this.transaction(fn))
     this.sessions = {

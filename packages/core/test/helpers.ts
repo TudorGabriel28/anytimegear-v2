@@ -16,6 +16,9 @@ export const account = (email: string) => ({
   phone: '+40 712 345-678',
 })
 
+/** The same text in both languages, for content the tests make up. */
+export const both = (text: string) => ({ en: text, ro: text })
+
 export async function setup(store: Store = new MemoryStore()) {
   seedStore(store)
   const clock = { today: TODAY }
@@ -34,9 +37,9 @@ export async function setup(store: Store = new MemoryStore()) {
   const category = store.categories.list()[0]!
   const subcategory = store.subcategories.list()[0]!
   const input: ProductInput = {
-    name: 'Test ball',
+    name: both('Test ball'),
     brand: 'Testco',
-    description: 'A ball for tests.',
+    description: both('A ball for tests.'),
     specs: [],
     dailyRate: 500,
     replacementValue: 2000,

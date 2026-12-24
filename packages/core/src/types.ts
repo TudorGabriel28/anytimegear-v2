@@ -1,4 +1,5 @@
 /** Shared contract. Dates are inclusive `YYYY-MM-DD` strings; money is integer US cents. */
+import type { Localized, MessageRef } from './i18n.ts'
 
 export const MODEL_SHAPES = [
   'basketball', 'soccer-ball', 'football', 'tennis-racket',
@@ -29,24 +30,25 @@ export interface UserRecord extends User { passwordHash: string }
 export interface Category {
   id: string
   slug: string
-  name: string
+  name: Localized
   line: LineColor
 }
 export interface Subcategory {
   id: string
   slug: string
-  name: string
+  name: Localized
   categoryId: string
 }
 export interface CategoryTree extends Category { subcategories: Subcategory[] }
 
 export interface Product {
   id: string
+  /** Made from the English name; does not change with language. */
   slug: string
-  name: string
+  name: Localized
   brand: string
-  description: string
-  specs: { label: string; value: string }[]
+  description: Localized
+  specs: { label: Localized; value: Localized }[]
   dailyRate: number
   replacementValue: number
   capacity: number
@@ -98,7 +100,7 @@ export type OrderPhase = 'upcoming' | 'active' | 'overdue' | 'returned' | 'cance
 export interface OrderLine {
   productId: string
   /** Snapshot, so history survives edits and deletions. */
-  productName: string
+  productName: Localized
   shape: ModelShape
   colors: [string, string]
   dailyRate: number
@@ -132,18 +134,18 @@ export interface CreateOrderInput extends Period {
   items: { productId: string; quantity: number }[]
 }
 export type ProductInput = Omit<Product, 'id' | 'slug' | 'createdAt'>
-export interface CategoryInput { name: string; line: LineColor }
-export interface SubcategoryInput { name: string; categoryId: string }
+export interface CategoryInput { name: Localized; line: LineColor }
+export interface SubcategoryInput { name: Localized; categoryId: string }
 
 export type ErrorCode =
   | 'validation' | 'unauthenticated' | 'forbidden' | 'not_found' | 'conflict' | 'out_of_stock' | 'internal'
 
 export interface ErrorBody {
   code: ErrorCode
-  /** Safe to show to the user. */
-  message: string
-  /** Per-field messages for `validation`, keyed by input path ("email", "items.0.quantity"). */
-  fields?: Record<string, string>
+  /** Safe to show to the user, after `translate(message, lang)`. */
+  message: MessageRef
+  /** Per-field messages for `validation`, keyed by input path ("email", "name.ro", "items.0.quantity"). */
+  fields?: Record<string, MessageRef>
 }
 
 /** The only thing the web app talks to. HTTP and in-browser versions both implement it; failures reject with GearError. */

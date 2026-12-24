@@ -8,6 +8,7 @@ import {
   GearError,
   createGearService,
   localToday,
+  msg,
   type CategoryInput,
   type CreateOrderInput,
   type ErrorBody,
@@ -94,7 +95,14 @@ function productQuery(query: Query): ProductQuery {
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const { store, production = false, webOrigin, webDist, rateLimit = { global: 300, auth: 10 } } = options
   const service = createService(store, options)
-  const app = Fastify({ logger: options.logger ?? false, trustProxy: options.trustProxy ?? false, bodyLimit: 64 * 1024 })
+  const badRequest: ErrorBody = { code: 'validation', message: msg('badRequest') }
+  const app = Fastify({
+    logger: options.logger ?? false,
+    trustProxy: options.trustProxy ?? false,
+    bodyLimit: 64 * 1024,
+    // A malformed URL never reaches the error handler below.
+    frameworkErrors: (_error, _request, reply) => void (reply as FastifyReply).code(400).send(badRequest),
+  })
 
   const allowedOrigins = new Set([webOrigin, production ? undefined : DEV_ORIGIN].filter(Boolean).map((o) => new URL(o!).origin))
 
@@ -110,12 +118,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (error instanceof GearError) return reply.code(STATUS[error.code]).send(error.toBody())
     const status = (error as { statusCode?: number }).statusCode ?? 500
     let body: ErrorBody
-    if (status === 429) body = { code: 'forbidden', message: 'Too many requests. Wait a minute and try again.' }
-    else if (status >= 400 && status < 500) {
-      body = { code: 'validation', message: 'That request could not be read. Reload the page and try again.' }
-    } else {
+    if (status === 429) body = { code: 'forbidden', message: msg('tooManyRequests') }
+    else if (status >= 400 && status < 500) body = badRequest
+    else {
       request.log.error(error)
-      body = { code: 'internal', message: 'Something went wrong on our side. Try again in a moment.' }
+      body = { code: 'internal', message: msg('internal') }
     }
     return reply.code(status >= 400 ? status : 500).send(body)
   })
@@ -148,7 +155,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (origin === undefined) return
     const sameHost = URL.canParse(origin) && new URL(origin).host === host
     if (!sameHost && !allowedOrigins.has(origin)) {
-      throw new GearError('forbidden', 'This request came from another site, so it was blocked.')
+      throw new GearError('forbidden', msg('crossSite'))
     }
   })
 
@@ -274,7 +281,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (serveWeb && request.method === 'GET' && path !== '/api' && !path.startsWith('/api/')) {
       return reply.sendFile('index.html')
     }
-    return reply.code(404).send({ code: 'not_found', message: 'There is nothing at that address.' } satisfies ErrorBody)
+    return reply.code(404).send({ code: 'not_found', message: msg('nothingHere') } satisfies ErrorBody)
   })
 
   return app

@@ -1,0 +1,27 @@
+{
+  "name": "anytimegear",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w @anytimegear/api\" \"npm run dev -w @anytimegear/web\"",
+    "dev:local": "npm run dev:local -w @anytimegear/web",
+    "build": "npm run build -w @anytimegear/web",
+    "build:pages": "npm run build:pages -w @anytimegear/web",
+    "start": "npm run start -w @anytimegear/api",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -3,7 +3,7 @@
 .court { position: absolute; inset: 0; width: 100%; height: 100%; }
 .side { padding: 32px var(--gutter) var(--section); }
 .column { max-width: 440px; margin-inline: auto; display: flex; flex-direction: column; gap: 16px; }
-.column h1 { font-size: clamp(2.25rem, 4vw, 3.25rem); }
+.column h1 { font-size: clamp(1.75rem, 3.2vw, 2.5rem); }
 .lede { color: var(--ink-soft); }
 .form { display: flex; flex-direction: column; gap: 16px; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 16px; }

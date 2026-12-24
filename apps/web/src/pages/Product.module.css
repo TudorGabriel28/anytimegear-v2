@@ -5,14 +5,14 @@
 .stage { position: relative; background: var(--floor); border-radius: var(--radius); height: min(100vw - 32px, 62svh); width: 100%; overflow: hidden; }
 .canvas { position: absolute !important; inset: 0; }
 .buy { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.buy h1 { font-size: clamp(2rem, 4vw, 3.25rem); font-stretch: 120%; overflow-wrap: anywhere; }
+.buy h1 { font-size: clamp(1.625rem, 2.6vw, 2.125rem); overflow-wrap: anywhere; }
 .brand { color: var(--ink-soft); }
-.rate strong { font-size: var(--text-44); font-family: var(--font-display); font-stretch: 115%; }
+.rate strong { font-size: var(--text-30); }
 .form { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; padding-top: 20px; border-top: var(--stroke) solid var(--ink); }
 .stock { font-size: var(--text-14); color: var(--ink-soft); }
 .none { color: var(--danger); font-weight: 650; }
 .total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-.total strong { font-size: var(--text-28); }
+.total strong { font-size: var(--text-22); }
 .note { font-size: var(--text-14); color: var(--ink-soft); }
 .sticky {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; display: flex; align-items: center; gap: 16px;
@@ -32,17 +32,13 @@
 .facts dd { margin: 0; font-weight: 650; text-align: right; }
 .value { border-left: var(--stroke) solid var(--line-red); padding-left: 24px; }
 .value p { max-width: 48ch; }
-.value .amount { font-family: var(--font-display); font-weight: 800; font-stretch: 130%; font-size: clamp(2rem, 9vw, var(--text-44)); margin-bottom: 8px; }
+.value .amount { font-weight: 700; font-size: var(--text-30); margin-bottom: 8px; }
 .similar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 40px 24px; }
 @media (min-width: 900px) {
   .top { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; }
   .stage { position: sticky; top: 16px; height: min(46vw, 640px, 82vh); }
   .sticky { display: none; }
   .facts { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-}
-@media (min-width: 900px) and (max-width: 1199px) {
-  .value h2 { font-stretch: 110%; }
-  .value .amount { font-size: 2.25rem; }
 }
 /* Room so the fixed reserve bar never covers the end of the page. */
 @media (max-width: 899px) { :global(body):has(.sticky) { padding-bottom: 76px; } }

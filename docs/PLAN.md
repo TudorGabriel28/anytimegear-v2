@@ -59,9 +59,9 @@ The idea comes from a multi-sport hall floor: one surface with every sport's cou
 Light only. Never use line colours for body text.
 
 ### Type
-- Display: **Anybody Variable**, using its width axis. Wide (`wdth` 130-150, weight 800) for the hero and page titles; tight line-height 0.95. Sentence case.
+- Headings: **Instrument Sans Variable**, bold, the same family as the text, chosen for legibility. Page titles stay at 40px or less; only the About (48px) and home (64px) headlines are larger. Sentence case.
 - Text and UI: **Instrument Sans Variable**. 16px base, tabular numerals for prices and dates.
-- Scale: 13 / 14 / 16 / 20 / 28 / 44 / clamp(48px, 9vw, 132px).
+- Scale: 13 / 14 / 16 / 18 / 20 / 22 / 30, page titles 28-40, home headline 32-64.
 
 ### Shape
 - Painted line = 6px solid stroke in the category colour. Used for the active nav item, card hover edge, section arcs (SVG), calendar selection.

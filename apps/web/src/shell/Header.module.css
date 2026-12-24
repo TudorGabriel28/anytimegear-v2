@@ -1,6 +1,6 @@
 .header { background: var(--paper); border-bottom: 1px solid var(--rule); position: relative; z-index: 30; }
 .row { display: flex; align-items: stretch; gap: clamp(8px, 2vw, 32px); min-height: 68px; }
-.wordmark { display: flex; align-items: center; font-family: var(--font-display); font-weight: 800; font-stretch: 140%; font-size: clamp(1rem, 4.4vw, 1.35rem); text-decoration: none; letter-spacing: -0.01em; }
+.wordmark { display: flex; align-items: center; font-weight: 700; font-size: clamp(1rem, 4.4vw, 1.35rem); text-decoration: none; letter-spacing: -0.01em; }
 .nav { display: none; }
 .nav ul { display: flex; height: 100%; gap: 4px; }
 .nav li { display: flex; }
@@ -25,7 +25,6 @@
   .actions { gap: 0; }
   .searchLink { display: none; }
   .languages { margin-right: 0; }
-  .wordmark { font-stretch: 115%; }
   .bag { position: relative; }
   .bag .count { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; font-size: 0.6875rem; }
 }

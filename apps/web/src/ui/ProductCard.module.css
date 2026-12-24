@@ -4,10 +4,10 @@
 .card:hover .media, .card:focus-within .media { border-bottom-color: var(--line); }
 .body { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; }
 .brand { font-size: var(--text-14); color: var(--ink-soft); }
-.name { font-size: var(--text-20); font-stretch: 112%; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.name { font-size: var(--text-18); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .name a { text-decoration: none; }
 .name a::after { content: ''; position: absolute; inset: 0; }
 .card:hover .name a { text-decoration: underline; text-decoration-thickness: 2px; }
-.rate strong { font-size: var(--text-20); }
+.rate strong { font-size: var(--text-18); }
 .meta { font-size: var(--text-14); color: var(--ink-soft); }
 .none { font-size: var(--text-14); color: var(--danger); font-weight: 600; }

@@ -1,7 +1,7 @@
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 40px 32px; align-items: start; }
 .list > li { border-top: var(--stroke) solid; padding-top: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .head, .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
-.head h2 { font-size: var(--text-28); overflow-wrap: anywhere; }
+.head h2 { font-size: var(--text-22); overflow-wrap: anywhere; }
 .row > span:first-child { font-weight: 600; overflow-wrap: anywhere; }
 .subs li { border-bottom: 1px solid var(--rule); }
 .colour { font-size: var(--text-13); color: var(--ink-soft); }
@@ -20,4 +20,4 @@
 .picker input { width: 18px; height: 18px; accent-color: var(--ink); }
 .paint { width: 24px; height: var(--stroke); }
 .add { margin-top: var(--section); max-width: 640px; border-top: var(--stroke) solid var(--ink); padding-top: 16px; }
-.add h2 { font-size: var(--text-28); margin-bottom: 12px; }
+.add h2 { font-size: var(--text-22); margin-bottom: 12px; }

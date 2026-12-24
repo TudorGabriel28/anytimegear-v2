@@ -10,13 +10,13 @@
 .heroInner { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding-block: clamp(24px, 6vh, 64px) 24px; pointer-events: none; }
 .heroInner form { pointer-events: auto; }
 .heroText { display: flex; flex-direction: column; gap: 20px; }
-.heroText h1 { font-size: clamp(48px, 6.3vw, min(116px, 13vh)); line-height: 0.95; font-stretch: 136%; max-width: 8.6em; }
+.heroText h1 { font-size: clamp(40px, 4.4vw, 64px); line-height: 1.06; letter-spacing: -0.01em; max-width: 11em; }
 /* "Echipament" is wider than the English measure; it still breaks into three lines. */
 .heroText h1:lang(ro) { max-width: 9.2em; }
 .heroText p { font-size: var(--text-20); max-width: 36ch; line-height: 1.45; }
 @media (max-width: 699px) {
   .hero::after { background: linear-gradient(180deg, rgb(10 70 68 / 0.95) 0%, rgb(10 70 68 / 0.88) 30%, rgb(14 94 91 / 0) 44%); }
-  .heroText h1 { font-size: clamp(38px, 11.5vw, 72px); font-stretch: 112%; }
+  .heroText h1 { font-size: clamp(32px, 8.5vw, 44px); }
   .heroText p { font-size: var(--text-16); }
   /* A band of open floor between the words and the search bar, for the gear. */
   .heroText { margin-bottom: 270px; }
@@ -25,14 +25,14 @@
 }
 
 .lanes { background: var(--floor-deep); }
-.lanesTitle { padding-block: 40px 24px; font-size: var(--text-28); }
+.lanesTitle { padding-block: 40px 24px; font-size: var(--text-22); }
 .lane { position: relative; overflow: hidden; border-top: var(--stroke) solid var(--line); background: var(--floor); }
 .lane:nth-child(even) { background: var(--floor-deep); }
 .marking { position: absolute; top: 0; right: 0; width: min(600px, 80%); height: 100%; }
 .marking path { stroke: var(--line); stroke-width: 6; vector-effect: non-scaling-stroke; }
 .laneInner { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(108px, 26vw, 300px); align-items: center; gap: 16px; padding-block: 24px; }
 .laneText { display: flex; flex-direction: column; gap: 8px; }
-.laneText h3 { font-size: clamp(2.5rem, 8vw, 6.5rem); font-weight: 800; font-stretch: 148%; line-height: 0.95; }
+.laneText h3 { font-size: clamp(1.75rem, 3.4vw, 2.75rem); line-height: 1.1; }
 .laneText h3 a { display: inline-flex; align-items: center; gap: 0.25em; text-decoration: none; }
 .laneText h3 svg { width: 0.5em; height: 0.5em; flex: none; transition: transform 0.15s; }
 .laneText h3 a:hover svg { transform: translateX(0.15em); }
@@ -46,11 +46,11 @@
   .lane:nth-child(even) .laneThumb { order: -1; }
   .lane:nth-child(even) .marking { right: auto; left: 0; transform: scaleX(-1); }
 }
-@media (min-width: 600px) and (max-width: 1199px) { .laneText h3 { font-size: clamp(2.5rem, 6vw, 4.5rem); } }
+@media (min-width: 600px) and (max-width: 1199px) { .laneText h3 { font-size: clamp(1.75rem, 4vw, 2.5rem); } }
 /* Long category names ("Drumeție") have to fit beside the picture on a narrow phone. */
 @media (max-width: 599px) {
   .laneInner { grid-template-columns: minmax(0, 1fr) clamp(88px, 24vw, 160px); gap: 12px; }
-  .laneText h3 { font-size: clamp(2rem, 9vw, 3rem); font-stretch: 100%; }
+  .laneText h3 { font-size: 1.75rem; }
 }
 
 .section { padding-block: var(--section); }
@@ -62,7 +62,7 @@
 .steps li { position: relative; display: flex; flex-direction: column; gap: 8px; border-left: var(--stroke) solid var(--floor); padding: 0 0 32px 28px; }
 .steps li:last-child { padding-bottom: 0; }
 .steps li::before { content: ''; position: absolute; left: -15px; top: 0; width: 12px; height: 12px; border: 6px solid var(--floor); background: var(--paper); border-radius: 50%; }
-.steps h3 { font-size: var(--text-28); }
+.steps h3 { font-size: var(--text-22); }
 .steps p { color: var(--ink-soft); max-width: 34ch; }
 @media (min-width: 800px) {
   .steps { grid-template-columns: repeat(3, 1fr); }
@@ -75,7 +75,7 @@
 .faq details:first-child { border-top: 1px solid var(--rule); }
 .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; cursor: pointer; font-weight: 650; font-size: var(--text-20); list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: '+'; font-size: var(--text-28); line-height: 1; font-weight: 400; }
+.faq summary::after { content: '+'; font-size: var(--text-22); line-height: 1; font-weight: 400; }
 .faq details[open] summary::after { content: '\2212'; }
 .faq details p { padding-bottom: 24px; max-width: 62ch; color: var(--ink-soft); }
 @media (min-width: 900px) { .faq { grid-template-columns: 1fr 1.6fr; gap: 64px; } }

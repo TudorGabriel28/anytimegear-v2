@@ -1,5 +1,5 @@
 .state { border-top: var(--stroke) solid var(--ink); padding-block: 28px 40px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
-.state h2 { font-size: var(--text-28); }
+.state h2 { font-size: var(--text-22); }
 .state p { color: var(--ink-soft); max-width: 52ch; }
 .error { border-top-color: var(--danger); }
 .action { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }

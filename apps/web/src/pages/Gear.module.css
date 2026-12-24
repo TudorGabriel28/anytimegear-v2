@@ -18,9 +18,9 @@
 .stale { opacity: 0.55; }
 .filters { display: flex; flex-direction: column; gap: 32px; }
 .filters fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.filters legend { font-family: var(--font-display); font-weight: 750; font-stretch: 120%; font-size: var(--text-20); padding: 0 0 8px; }
+.filters legend { font-weight: 700; font-size: var(--text-16); padding: 0 0 8px; }
 .filters ul button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; background: none; border: 0; text-align: left; }
-.filters ul button[aria-pressed='true'] { font-weight: 750; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.filters ul button[aria-pressed='true'] { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .swatch { width: 20px; height: var(--stroke); background: var(--line); flex: none; }
 .subs { padding-left: 30px !important; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }

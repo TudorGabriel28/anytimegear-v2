@@ -13,15 +13,14 @@
   --line-red: #F0472E;
   --danger: #B3261E;
 
-  --font-display: 'Anybody Variable', 'Arial Black', sans-serif;
   --font-ui: 'Instrument Sans Variable', system-ui, sans-serif;
   --text-13: 0.8125rem;
   --text-14: 0.875rem;
   --text-16: 1rem;
+  --text-18: 1.125rem;
   --text-20: 1.25rem;
-  --text-28: 1.75rem;
-  --text-44: 2.75rem;
-  --text-hero: clamp(48px, 9vw, 132px);
+  --text-22: 1.375rem;
+  --text-30: 1.875rem;
 
   --radius: 4px;
   --stroke: 6px;
